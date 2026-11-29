@@ -1,0 +1,14 @@
+{
+  "name": "waapsi-ginti-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "record": "node record.mjs",
+    "shots": "node record.mjs --shots-only",
+    "deck": "node ../deck/export.mjs"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0",
+    "playwright": "^1.50.0"
+  }
+}

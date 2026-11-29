@@ -16,3 +16,9 @@
 - A correction names an item -> it fixes the latest batch holding that item. Corrections that push Aaya over Gaya also need a "haan".
 - Status reply drops "बाकी सब पूरा।" when every item is already listed (nothing else to call complete).
 - "and" is not mapped to "aur" so "one hundred and fifty" reads as 150.
+- Question buttons send the same words a person would say ("haan", "10", "Kursi", "cancel") through step(), so buttons and voice can't behave differently.
+- Pending questions live in memory only (a reload drops an open question; the log itself is always saved).
+- After closing, the mic is replaced by a "समरी देखो" button rather than jumping to the summary automatically.
+- New-booking form built in phase 3 already (name + −10/−1/+1/+10 steppers per item); items left at 0 are left out of the booking.
+- The seed booking has a fixed id "sharma-ji" so demo scripts can link straight to it.
+- demo/smoke.mjs = Playwright end-to-end check of the demo flow (typed input, 390x844), reused for review step 3.
