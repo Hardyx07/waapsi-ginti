@@ -29,3 +29,5 @@
 - In browser-recognition mode the volume check is skipped (Android Chrome can't reliably share the mic between SpeechRecognition and getUserMedia); an empty transcript gives the noise reply instead.
 - The mic stream stays open while the pack-up screen is open so each press starts instantly; it's released when leaving the screen.
 - Presses shorter than 300 ms are ignored with a "hold the button" hint.
+- The AI fallback only runs when the rule parser gives up AND no question is open; while a question is open, an unclear answer just repeats the noise reply.
+- Server tests added (server/tests): LLM output validation and "config never leaks keys / placeholders count as unset".

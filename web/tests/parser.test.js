@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CASES } from '../src/testcases.js';
+import { CASES, TEST_BOOKING } from '../src/testcases.js';
+import { stepFromLlm } from '../src/engine.js';
 import { runCase } from '../src/testrunner.js';
 import { tokenize } from '../src/parser/normalize.js';
 import { readNumber } from '../src/parser/numbers.js';
@@ -29,4 +30,25 @@ test('every Hindi number from 1 to 100 is known in Devanagari', () => {
   assert.equal(words.length, 99);
   words.forEach((w, i) => assert.equal(value(w), i + 1, w));
   assert.equal(value('सौ'), 100);
+});
+
+
+test('AI result with several items is read back and needs a yes', () => {
+  const state = { booking: TEST_BOOKING, events: [], pending: null };
+  const res = stepFromLlm(state, 'kuch bhi', { events: [{ itemId: 'kursi', qty: 20 }, { itemId: 'plate', qty: 12 }] });
+  assert.equal(res.events.length, 0);
+  assert.equal(res.pending.ask, 'confirm');
+  assert.equal(res.reply, '20 कुर्सी, 12 प्लेट। सही है?');
+});
+
+test('AI result: unknown ids, fractions and zero are dropped; one item saves directly', () => {
+  const state = { booking: TEST_BOOKING, events: [], pending: null };
+  const res = stepFromLlm(state, 'x', { events: [{ itemId: 'tent', qty: 3 }, { itemId: 'kursi', qty: 2.5 }, { itemId: 'table', qty: 4 }, { itemId: 'plate', qty: 0 }] });
+  assert.deepEqual(res.events.map((e) => [e.itemId, e.qty]), [['table', 4]]);
+});
+
+test('AI result with nothing usable gives the noise reply', () => {
+  const res = stepFromLlm({ booking: TEST_BOOKING, events: [], pending: null }, 'x', { events: [] });
+  assert.equal(res.unclear, true);
+  assert.equal(res.reply, 'आवाज़ साफ़ नहीं आई, दोबारा बोलिए।');
 });
