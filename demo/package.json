@@ -5,7 +5,7 @@
   "scripts": {
     "record": "node record.mjs",
     "shots": "node record.mjs --shots-only",
-    "deck": "node ../deck/export.mjs"
+    "deck": "node export-deck.mjs"
   },
   "dependencies": {
     "ffmpeg-static": "^5.2.0",

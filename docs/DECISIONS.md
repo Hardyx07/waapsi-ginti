@@ -40,3 +40,6 @@
 - Video story seeds four earlier loads (kursi 58, plate 150, gilaas 20, gadda 8) and adds one line ("paanch kursi aur baarah gilaas") so the "kya reh gaya" moment lands exactly on SPEC case I (2 chairs + 2 mattresses left) even though the correction hits the glasses.
 - Draft video is 1:57 (storyboard allows 3:00); the human's real-phone clip and Wispr clip will add time.
 - The MP4 is not committed (binary, demo/out is gitignored except narration.md and shots/).
+- Deck: plain HTML (deck/deck.html) exported by demo/export-deck.mjs (lives in demo/ because Playwright is installed there); 12 pages of 1280x720 px with real, selectable text; the exporter warns if any slide overflows (none do).
+- Deck slide 11 change from DECK.md: the offline queue is built (basic), so it moved to "Built"; "For the finale" says "a sturdier offline mode" instead. Slide 6 shows the question-buttons screenshot (03), slide 3 the mid-count grid (02).
+- Deck facts marked (verify) in DECK.md are kept with a red "(verify …)" tag; placeholders [TEAM NAME] [GITHUB URL] [YOUTUBE URL] [LIVE URL] are kept as highlighted text.
