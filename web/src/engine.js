@@ -87,9 +87,16 @@ function ask(needs, intent) {
   return out(replies.whichItem(), { pending: needs, intent });
 }
 
+// "No" to a question: the reply says what was not done.
+function declined(pending) {
+  if (pending?.op === 'close') return out(replies.keepOpen(), { intent: 'no' });
+  if (pending?.op === 'correct' || pending?.ask === 'which-item') return out(replies.notChanged(), { intent: 'no' });
+  return out(replies.cancel(), { intent: 'no' });
+}
+
 function answer(state, parsed, meta) {
   const { pending } = state;
-  if (parsed.intent === 'no') return out(replies.cancel(), { intent: 'no' });
+  if (parsed.intent === 'no') return declined(pending);
   if (parsed.intent === 'yes') {
     if (pending.ask !== 'confirm') return out(replies.noise(), { pending, unclear: true });
     if (pending.op === 'close') return out(replies.closed(), { intent: 'close', close: true });
@@ -129,7 +136,7 @@ export function step(state, transcript, source = 'typed') {
   }
   if (parsed.intent === 'undo') {
     // "cancel" while a question is open just drops the question.
-    return state.pending ? out(replies.cancel(), { intent: 'no' }) : undo(state, transcript, source);
+    return state.pending ? declined(state.pending) : undo(state, transcript, source);
   }
   if (parsed.intent === 'correct' || parsed.intent === 'damage') {
     const change = { ...parsed.events[0] };

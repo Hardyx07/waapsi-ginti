@@ -41,6 +41,10 @@ export const CASES = [
     { say: 'booking band karo', needs: { ask: 'confirm' }, reply: 'अभी 4 चीज़ें बाकी हैं। फिर भी बंद करें?', closed: false },
     { say: 'haan', closed: true, reply: 'बुकिंग बंद। समरी भेज सकते हो।' },
   ] },
+  { id: 'X', title: 'Saying no to closing keeps the booking open', seed: NEARLY_DONE, steps: [
+    { say: 'booking band karo', needs: { ask: 'confirm' } },
+    { say: 'nahi', closed: false, reply: 'ठीक है, बुकिंग चालू है।', needs: null },
+  ] },
   { id: 'K', title: 'dedh sau = 150', steps: [{ say: 'dedh sau plate', aaya: { plate: 150 } }] },
   { id: 'L', title: 'do darjan = 24', steps: [{ say: 'do darjan gilaas', aaya: { gilaas: 24 } }] },
   { id: 'M', title: 'Chatter is not saved', steps: [{ say: 'haan bhai chalo', unclear: true, saved: 0 }] },

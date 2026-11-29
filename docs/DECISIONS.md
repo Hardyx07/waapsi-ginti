@@ -43,3 +43,6 @@
 - Deck: plain HTML (deck/deck.html) exported by demo/export-deck.mjs (lives in demo/ because Playwright is installed there); 12 pages of 1280x720 px with real, selectable text; the exporter warns if any slide overflows (none do).
 - Deck slide 11 change from DECK.md: the offline queue is built (basic), so it moved to "Built"; "For the finale" says "a sturdier offline mode" instead. Slide 6 shows the question-buttons screenshot (03), slide 3 the mid-count grid (02).
 - Deck facts marked (verify) in DECK.md are kept with a red "(verify …)" tag; placeholders [TEAM NAME] [GITHUB URL] [YOUTUBE URL] [LIVE URL] are kept as highlighted text.
+- "No" now answers in context: to closing -> "ठीक है, बुकिंग चालू है।", to a correction -> "ठीक है, नहीं बदला।", otherwise the spec's "ठीक है, नहीं जोड़ा।" (case X). Found by probing realistic Devanagari sentences.
+- Known small grammar gap kept as the spec's fixed templates: "कितनी गद्दा?" (should be "कितने गद्दे?") and "आई/टूटी" for masculine items. Per-item gender/plural forms are a later polish.
+- Known parser limit: Roman "saath" is read as 60 even when it means "with"; Devanagari साथ/साठ (what speech engines return) are distinct, so this only affects typed Hinglish.

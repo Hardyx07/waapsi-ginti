@@ -50,5 +50,7 @@ export const replies = {
   over: (itemId, gaya, now) => `${name(itemId)} ${gaya} ही गई थीं, ${now} हो जाएँगी। सही है?`,
   confirm: (rows) => `${listRows(rows)}। सही है?`,
   cancel: () => 'ठीक है, नहीं जोड़ा।',
+  keepOpen: () => 'ठीक है, बुकिंग चालू है।',
+  notChanged: () => 'ठीक है, नहीं बदला।',
   offline: () => 'नेट नहीं है, एंट्री सेव है, बाद में जुड़ेगी।',
 };
