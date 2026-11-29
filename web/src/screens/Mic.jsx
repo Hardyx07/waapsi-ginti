@@ -10,7 +10,7 @@ const MicIcon = () => (
   </svg>
 );
 
-export default function Mic({ config, booking, onTranscript, onNoise, onProvider }) {
+export default function Mic({ config, booking, onTranscript, onNoise, onProvider, onOffline }) {
   const input = useRef(null);
   const holding = useRef(false);
   const button = useRef(null);
@@ -70,6 +70,7 @@ export default function Mic({ config, booking, onTranscript, onNoise, onProvider
     go('idle');
     if (result.kind === 'text') onTranscript(result.text, 'voice');
     else if (result.kind === 'noise') onNoise();
+    else if (result.kind === 'offline') onOffline?.(result.wav);
     else if (result.kind === 'short') setHint('बटन दबाकर रखो, बोलो, फिर छोड़ो');
     else if (result.kind === 'error') setHint('दोबारा दबाओ, या नीचे लिखो');
   }

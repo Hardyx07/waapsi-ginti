@@ -83,6 +83,7 @@ function undo(state, transcript, source) {
 function ask(needs, intent) {
   if (needs.ask === 'qty') return out(replies.askQty(needs.itemId), { pending: needs, intent });
   if (needs.ask === 'item') return out(replies.askItem(needs.word), { pending: needs, intent });
+  if (needs.ask === 'pick') return out(replies.pick(needs.itemId, needs.options), { pending: needs, intent });
   return out(replies.whichItem(), { pending: needs, intent });
 }
 

@@ -31,3 +31,7 @@
 - Presses shorter than 300 ms are ignored with a "hold the button" hint.
 - The AI fallback only runs when the rule parser gives up AND no question is open; while a question is open, an unclear answer just repeats the noise reply.
 - Server tests added (server/tests): LLM output validation and "config never leaks keys / placeholders count as unset".
+- Nice-to-haves built: PWA manifest + icons + a small service worker (app shell only, /api never cached), offline audio queue, sound-alike buttons.
+- Offline queue only covers server speech-to-text (Deepgram/Wispr): the recording is kept in IndexedDB table "queued" (separate from the append-only log) and transcribed in order when the browser is back online. Browser recognition can't queue (it needs the network itself), so offline + no server key = typing.
+- Sound-alike buttons only trigger on the ambiguous Roman spellings "sat"/"sath" (7 or 60?). Devanagari सात/साठ are distinct and never ask, so normal counting isn't slowed down.
+- Wispr adapter kept (written from docs, untested) — config reports "wispr" only when WISPR_API_KEY is set.

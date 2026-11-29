@@ -161,3 +161,5 @@ a { color: var(--accent); }
 .tests td.say { color: var(--text); width: 34%; }
 .tests tr.bad td { color: var(--red); }
 .interim { margin: 0; font-size: 1.05rem; color: var(--accent); text-align: center; }
+.statusbar .queued { color: var(--bg); background: var(--accent); padding: 1px 8px; border-radius: 99px; font-weight: 600; }
+.questions.yesno .pick { font-size: 2rem; }

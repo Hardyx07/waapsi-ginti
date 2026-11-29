@@ -3,7 +3,7 @@
 import { tokenize } from './normalize.js';
 import { canonical, CORRECTION_STARTERS, DAMAGE, FILLERS, NO, SEPARATORS, YES } from './lexicon.js';
 import { catalogItem, findItem } from './items.js';
-import { isMultiplier, readNumber } from './numbers.js';
+import { isMultiplier, readNumber, soundAlike } from './numbers.js';
 
 const UNDO = /\b(hatao|undo|cancel)\b/;
 const STATUS = /\bkya (kya )?(reh|bacha|baaki)\b|\bkitna (kya )?(baaki|bacha|reh)\b|\breh gaya\b|\bstatus\b|\bbaaki kya\b/;
@@ -27,7 +27,8 @@ function classify(words, { bareDo = false } = {}) {
     const word = words[i];
     const num = readNumber(words, i, doIsNumber);
     if (num) {
-      tokens.push({ kind: 'num', value: num.value });
+      const alt = num.len === 1 ? soundAlike(word) : null;
+      tokens.push({ kind: 'num', value: num.value, ...(alt !== null && { alt }) });
       i += num.len - 1;
     } else if (findItem(word)) tokens.push({ kind: 'item', id: findItem(word), word });
     else if (DAMAGE.has(word)) tokens.push({ kind: 'dmg' });
@@ -42,14 +43,14 @@ function classify(words, { bareDo = false } = {}) {
 // Pairs numbers with items and attaches damage counts.
 function pair(tokens) {
   const entries = []; // { itemId|null, qty|null, damaged, word }
-  let cur = { itemId: null, qty: null, word: null };
+  let cur = { itemId: null, qty: null, word: null, alt: null };
   let orphanDamage = 0;
   let bad = false;
   let loose = false;
 
-  const reset = () => { cur = { itemId: null, qty: null, word: null }; };
+  const reset = () => { cur = { itemId: null, qty: null, word: null, alt: null }; };
   const emit = () => {
-    entries.push({ itemId: cur.itemId, qty: cur.qty, damaged: 0, word: null });
+    entries.push({ itemId: cur.itemId, qty: cur.qty, damaged: 0, word: null, alt: cur.alt });
     reset();
   };
   const flush = () => {
@@ -84,6 +85,7 @@ function pair(tokens) {
     } else if (t.kind === 'num') {
       if (cur.qty !== null) flush();
       cur.qty = t.value;
+      cur.alt = t.alt ?? null;
       if (cur.itemId) emit();
     } else if (t.kind === 'item') {
       if (cur.itemId) flush();
@@ -127,7 +129,7 @@ function parseAnswer(words, pending) {
     if (words.some((w) => NO.has(w))) return result('no');
     if (words.some((w) => YES.has(w))) return result('yes');
   }
-  if (pending.ask === 'qty' && nums.length === 1 && !items.length) {
+  if ((pending.ask === 'qty' || pending.ask === 'pick') && nums.length === 1 && !items.length) {
     return result('answer-qty', { qty: nums[0].value });
   }
   if ((pending.ask === 'item' || pending.ask === 'which-item') && items.length === 1 && !nums.length) {
@@ -172,6 +174,8 @@ export function parse(transcript, ctx = {}) {
       problems.push({ ask: 'item', word, qty: e.qty, damaged: e.damaged });
     } else if (e.qty === null || !Number.isInteger(e.qty) || e.qty <= 0) {
       problems.push({ ask: 'qty', itemId: e.itemId, damaged: e.damaged });
+    } else if (e.alt != null) {
+      problems.push({ ask: 'pick', itemId: e.itemId, options: [e.qty, e.alt], damaged: e.damaged });
     } else good.push({ type: 'add', itemId: e.itemId, qty: e.qty, damaged: e.damaged });
   }
   if (problems.length > 1) return unclear();

@@ -5,11 +5,11 @@
 - [x] Phase 3 — screens
 - [x] Phase 4 — voice
 - [x] Phase 5 — guards + Gemini fallback
-- [ ] Phase 6 — polish + README
+- [x] Phase 6 — polish + README (+ PWA, offline queue, sound-alike buttons, Wispr adapter untested)
 - [ ] Review (fresh clone, Playwright, /test, line count)
 - [ ] Video draft + narration + screenshots
 - [ ] Deck PDF
 - [ ] MORNING.md
 
-Next: phase 6 (README, polish, PWA manifest if cheap).
+Next: phase 7 check (README sections), then REVIEW.
 Hard stop set by the human: everything (incl. MORNING.md) done by 05:50 IST, 30 Nov.

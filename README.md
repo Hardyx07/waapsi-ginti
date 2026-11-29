@@ -1,0 +1,158 @@
+# Waapsi Ginti · वापसी गिनती
+
+**A voice tally for wedding tent-house crews.** *Ginti bolo, chinta chhodo.*
+
+After a wedding, the crew carries chairs, tables, plates and mattresses back onto
+the tempo in batches, late at night, in the dark and the noise. The supervisor
+holds one big button and speaks, in Hindi or Hinglish:
+
+> "Bees kursiyan aur, unmein se ek tooti hai."
+
+The app logs 20 chairs with 1 broken and says it back in Hindi: *"20 कुर्सी जोड़े,
+1 टूटी। कुर्सी अब तक 78।"* Before the truck leaves he asks *"kya reh gaya?"* and
+hears exactly what is still at the venue. At the end the owner gets an
+item-by-item summary on WhatsApp.
+
+Built for the "India Runs on Voice" hackathon (Scaler × Wispr Flow), Round 2,
+Small business track.
+
+## Run it (one command)
+
+```bash
+docker compose up --build
+```
+
+Open **http://localhost:3000**. No `.env` and no API keys are needed: the app
+starts with a sample booking, *शर्मा जी की शादी*, ready to count.
+
+Without Docker (Node 20+):
+
+```bash
+cd web && npm install && npm run build && cd ..
+cp -r web/dist server/public            # Windows: xcopy /E /I web\dist server\public
+cd server && npm install && npm start   # http://localhost:3000
+```
+
+For development, run `npm start` in `server/` and `npm run dev` in `web/`
+(Vite proxies `/api` to port 3000).
+
+> **Microphone needs HTTPS or localhost.** Browsers only allow the mic on secure
+> origins. `http://localhost:3000` works; to try it on a phone, use an HTTPS
+> tunnel or deploy (e.g. Render). Typing always works.
+
+## API keys are optional
+
+Copy `.env.example` to `.env` and fill in what you have. Each key unlocks one layer;
+nothing breaks without it. The status bar at the top of the count screen shows
+what's active ("key not set" when a key is missing).
+
+| Key | Unlocks | Without it |
+|---|---|---|
+| `DEEPGRAM_API_KEY` | Deepgram Nova-3 Hindi speech-to-text, with the booking's item names sent as key terms | The phone browser's own speech recognition (Chrome, `hi-IN`) |
+| `GEMINI_API_KEY` | Gemini reads unusual sentences the rule parser can't (`GEMINI_MODEL`, default `gemini-flash-lite-latest`) | The app asks the user to say it again |
+| `WISPR_API_KEY` | Wispr Flow as the speech engine (takes priority over Deepgram) | Deepgram or browser |
+
+Keys stay on the server. The browser only ever sees `/api/config`, which returns
+names and booleans like `{"stt":"deepgram","llm":true}`.
+
+**Wispr Flow status:** Wispr's API is approval-only and we don't have access yet.
+The adapter in `server/stt.js` follows the public docs (POST
+`platform-api.wisprflow.ai/api/v1/dash/api`, base64 16 kHz WAV, `language: ["hi","en"]`,
+item names as `dictionary_context`) but is **untested**. It switches on as soon as
+`WISPR_API_KEY` is set.
+
+## How voice works, and its fallbacks
+
+```
+hold button ──► record (MediaRecorder + loudness meter)
+                 │ too quiet? ──► "आवाज़ साफ़ नहीं आई, दोबारा बोलिए।" (nothing saved)
+                 ▼
+             16 kHz mono WAV ──► /api/stt ──► Wispr │ Deepgram
+                 │ no server key, or the call failed
+                 ▼
+             browser SpeechRecognition (hi-IN, start on press, stop on release)
+                 │ not supported / mic refused
+                 ▼
+             typed input (always visible under the mic)
+```
+
+Replies are spoken with the phone's built-in Hindi voice (`speechSynthesis`). With
+no Hindi voice, the reply stays on screen in big text and a short beep plays.
+
+## How a sentence becomes a number
+
+```
+transcript ──► rule parser (parser/*.js, pure, offline, free)
+                 │ understood ──────────────────────────────┐
+                 │ not understood + Gemini key ──► /api/parse │ (multi-item AI results are read back: "सही है?")
+                 ▼                                            ▼
+             guard checks in code (engine.js): missing number? unknown item?
+             more back than went out? more broken than counted?
+                 │ ok                       │ unsure ──► ask, with big buttons
+                 ▼
+             append-only event log (IndexedDB) ──► tally.js ──► grid + Hindi reply
+```
+
+- **AI never calculates or stores a number.** The parser and Gemini only *extract*
+  entries ("20 kursi, 1 broken"). Totals come only from `tally.js`, which replays
+  the event log.
+- The log is **append-only**: corrections ("nahi, pichhla atthara tha") and undo
+  ("pichhla hatao") are new events that point at an earlier batch. Nothing is
+  edited or deleted, so the history is always explainable.
+- Replies are fixed Devanagari templates (`replies.js`) filled from the tally, so
+  the app never says a number the log doesn't hold.
+
+The parser understands Hindi number words 1–100 in Roman and Devanagari (with
+common spelling variants), `dedh`, `dhai`, `saadhe/sawa/paune X`, `darjan`, `sau`,
+`hazaar`, English numbers, and English words that Hindi speech engines write in
+Devanagari ("चेयर्स", "टेबल्स"). "do" is 2 only when it's followed by an item or
+a multiplier; otherwise it's the verb ("jod do").
+
+### What you can say
+
+| Say | Does |
+|---|---|
+| `bees kursiyan aur, unmein se ek tooti hai` | +20 chairs, 1 broken |
+| `das table aur pachaas plate` | +10 tables, +50 plates (one entry) |
+| `dhai darjan gilaas` · `dedh sau plate` | +30 glasses · +150 plates |
+| `nahi, pichhla atthara tha` | corrects the last entry to 18 |
+| `pichhla hatao` | undoes the last entry |
+| `kursi` | asks "कितनी कुर्सी?"; then just say `pandrah` |
+| `das shamiyana` | "not in this booking", shows one button per item |
+| `kya reh gaya?` | reads out what's missing or broken; missing rows turn red |
+| `booking band karo` | asks to confirm if things are missing, then closes |
+
+## Test page and tests
+
+- **http://localhost:3000/test** runs every test case in the browser, with no mic
+  and no keys, and shows expected vs actual for each check.
+- `cd web && npm test`: the same cases (`web/src/testcases.js`) plus number-word
+  tests, under `node --test`.
+- `cd server && npm test`: AI output validation, and a check that config never
+  exposes keys.
+- `cd demo && npm install && node smoke.mjs http://localhost:3000`: Playwright runs
+  the whole demo flow on a 390×844 phone viewport using the typed input and checks
+  grid numbers and replies.
+
+## Layout
+
+```
+server/            Node 20 + Express (ESM): static app + API
+  index.js         routes, static files, SPA fallback
+  config.js        which providers are on (never exposes keys)
+  stt.js           Deepgram + Wispr adapters
+  llm.js           Gemini fallback parser + validation
+web/               Vite + React (plain JS) + Dexie (IndexedDB)
+  src/parser/      normalize, numbers, items, lexicon, parse (pure)
+  src/engine.js    one utterance -> new events + reply (guards live here)
+  src/tally.js     the only place totals are computed
+  src/replies.js   Devanagari reply templates
+  src/testcases.js shared by npm test and /test
+  src/voice/       recorder (WAV + loudness), stt chain, tts
+  src/screens/     Bookings, NewBooking, PackUp, Summary, TestPage
+demo/              Playwright scripts: smoke test, voice check, demo video recorder
+deck/              pitch deck (HTML -> PDF)
+docs/              spec, decisions, progress
+```
+
+Data stays on the phone (IndexedDB). There are no accounts and no server database.

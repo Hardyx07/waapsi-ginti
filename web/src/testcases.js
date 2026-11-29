@@ -71,6 +71,11 @@ export const CASES = [
     { say: 'das shamiyana', needs: { ask: 'item' } },
     { say: 'kursi', aaya: { kursi: 10 } },
   ] },
+  { id: 'W', title: 'Sound-alike number: saat or saath?', steps: [
+    { say: 'sath kursi', needs: { ask: 'pick', options: [60, 7] }, reply: '60 या 7 कुर्सी?', saved: 0 },
+    { say: '60', aaya: { kursi: 60 } },
+    { say: 'saat kursi', needs: null, aaya: { kursi: 67 } },
+  ] },
   { id: 'V', title: 'English words written in Devanagari (Deepgram hi)', steps: [
     { say: 'twenty चेयर्स एंड ten टेबल्स', aaya: { kursi: 20, table: 10 } },
     { say: 'वन ब्रोकन', needs: { ask: 'which-item' }, saved: 0 },

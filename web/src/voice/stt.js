@@ -108,10 +108,13 @@ export function createSpeechInput({ config, booking, onLevel, onInterim, onProvi
         }
         if (held < SHORT_PRESS_MS) return { kind: 'short' };
         if (!rec.wav || rec.peak < SILENCE_RMS) return { kind: 'noise' };
+        if (!navigator.onLine) return { kind: 'offline', wav: rec.wav };
         try {
           const text = await transcribe(rec.wav, hints);
           return text.trim() ? { kind: 'text', text } : { kind: 'noise' };
-        } catch {
+        } catch (err) {
+          // Network dropped mid-call: keep the recording for later.
+          if (!navigator.onLine || err instanceof TypeError) return { kind: 'offline', wav: rec.wav };
           fallBack('सर्वर से आवाज़ नहीं पहचानी — अगली बार ब्राउज़र से');
           return { kind: 'error', message: 'stt failed' };
         }

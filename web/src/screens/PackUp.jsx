@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { appendEvents, closeBooking, getBooking, getEvents } from '../db.js';
+import { appendEvents, closeBooking, dropQueued, getBooking, getEvents, queueAudio, queuedFor } from '../db.js';
 import { step, stepFromLlm } from '../engine.js';
 import { lastBatch, totals } from '../tally.js';
 import { name, replies } from '../replies.js';
-import { parseWithAi } from '../api.js';
+import { parseWithAi, transcribe } from '../api.js';
 import { speak } from '../voice/tts.js';
 import { Bilingual, Header, StatusBar } from './common.jsx';
 import Grid from './Grid.jsx';
@@ -20,6 +20,15 @@ function Questions({ pending, booking, events, say }) {
       <div className="questions yesno">
         <button type="button" className="yes" onClick={() => say('haan')}><Bilingual hi="हाँ" en="Yes" /></button>
         <button type="button" className="no" onClick={() => say('nahi')}><Bilingual hi="नहीं" en="No" /></button>
+      </div>
+    );
+  }
+  if (pending.ask === 'pick') {
+    return (
+      <div className="questions yesno">
+        {pending.options.map((n) => (
+          <button type="button" key={n} className="pick" onClick={() => say(String(n))}>{n}</button>
+        ))}
       </div>
     );
   }
@@ -58,6 +67,7 @@ export default function PackUp({ id, config, navigate }) {
   const [thinking, setThinking] = useState(false);
   const [sttNotice, setSttNotice] = useState('');
   const [sttOverride, setSttOverride] = useState(null);
+  const [queued, setQueued] = useState(0);
 
   const publish = (next) => {
     live.current = next;
@@ -119,6 +129,49 @@ export default function PackUp({ id, config, navigate }) {
     }
   }, [config.llm]);
 
+  // Recordings saved while offline are transcribed and applied in order.
+  const draining = useRef(false);
+  const drainQueue = useCallback(async () => {
+    if (draining.current || !navigator.onLine) return;
+    draining.current = true;
+    try {
+      const rows = await queuedFor(id);
+      setQueued(rows.length);
+      const booking = live.current.booking;
+      const hints = booking ? [...new Set(booking.items.flatMap((i) => [i.hi, i.en]))] : [];
+      for (const row of rows) {
+        let text;
+        try {
+          text = await transcribe(row.wav, hints);
+        } catch {
+          break; // still no luck: try again next time we're online
+        }
+        // Wait for any entry the user is making right now, then apply this one.
+        while (busy.current) await new Promise((r) => setTimeout(r, 150));
+        await dropQueued(row.id);
+        setQueued((n) => Math.max(0, n - 1));
+        if (text.trim()) await handle(text, 'voice');
+      }
+    } finally {
+      draining.current = false;
+    }
+  }, [id, handle]);
+
+  useEffect(() => {
+    if (!view.booking) return undefined;
+    drainQueue();
+    window.addEventListener('online', drainQueue);
+    return () => window.removeEventListener('online', drainQueue);
+  }, [view.booking?.id, drainQueue]);
+
+  const onOffline = async (wav) => {
+    await queueAudio(id, wav);
+    setQueued((n) => n + 1);
+    const text = replies.offline();
+    setReply(text);
+    speak(text);
+  };
+
   if (missingBooking) {
     return (
       <div className="screen">
@@ -137,7 +190,7 @@ export default function PackUp({ id, config, navigate }) {
       <Header title={booking.name} sub={booking.nameEn || 'गिनती · Pack-up count'} back="/" navigate={navigate}>
         <button type="button" className="small" onClick={() => navigate(`/b/${booking.id}/summary`)}>समरी</button>
       </Header>
-      <StatusBar config={config} sttOverride={sttOverride} notice={sttNotice} />
+      <StatusBar config={config} sttOverride={sttOverride} notice={sttNotice} queued={queued} />
       <main className="content">
         <Grid booking={booking} sums={sums} flash={flash} showMissing={showMissing} />
         <p className={`reply${thinking ? ' thinking' : ''}`} aria-live="polite">{thinking ? 'समझ रहा हूँ…' : reply}</p>
@@ -157,6 +210,7 @@ export default function PackUp({ id, config, navigate }) {
             onTranscript={handle}
             onNoise={() => { const t = replies.noise(); setReply(t); speak(t); }}
             onProvider={(provider, notice) => { setSttOverride(provider); setSttNotice(notice || ''); }}
+            onOffline={onOffline}
           />
         )}
       </footer>

@@ -31,7 +31,7 @@ export function Header({ title, sub, back, navigate, children }) {
 }
 
 // "सुनना: Deepgram · AI: Gemini · आवाज़: हिंदी"
-export function StatusBar({ config, sttOverride, notice }) {
+export function StatusBar({ config, sttOverride, notice, queued = 0 }) {
   const [voice, setVoice] = useState(hasHindiVoice());
   useEffect(() => onVoiceChange(setVoice), []);
   const stt = sttOverride || config.stt;
@@ -40,6 +40,7 @@ export function StatusBar({ config, sttOverride, notice }) {
       <span>सुनना: <b>{STT_NAMES[stt] || stt}</b></span>
       <span>AI: <b className={config.llm ? '' : 'off'}>{config.llm ? 'Gemini' : 'key not set'}</b></span>
       <span>आवाज़: <b className={voice ? '' : 'off'}>{voice ? 'हिंदी' : 'बीप'}</b></span>
+      {queued > 0 && <span className="queued">⏳ {queued} एंट्री नेट का इंतज़ार कर रही हैं</span>}
       {notice && <span className="notice">{notice}</span>}
     </div>
   );

@@ -43,6 +43,7 @@ export const replies = {
   isClosed: () => 'यह बुकिंग बंद है।',
   noise: () => 'आवाज़ साफ़ नहीं आई, दोबारा बोलिए।',
   askQty: (itemId) => `कितनी ${name(itemId)}?`,
+  pick: (itemId, [a, b]) => `${a} या ${b} ${name(itemId)}?`,
   askItem: (word) => `${word} इस बुकिंग में नहीं है। कौन सी चीज़?`,
   whichItem: () => 'किस चीज़ की गिनती बदलूँ?',
   tooManyBroken: () => 'टूटी हुई, गिनती से ज़्यादा हैं। दोबारा बोलिए।',

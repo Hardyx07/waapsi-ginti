@@ -61,6 +61,11 @@ const MULTIPLIERS = table([
 
 const DIGITS = /^\d+(\.\d+)?$/;
 
+// Spellings that could be either of two numbers (saat 7 / saath 60). When one of
+// these is the whole number, the app shows both as buttons instead of guessing.
+const SOUND_ALIKE = { sat: 60, sath: 7, sathh: 7 };
+export const soundAlike = (word) => SOUND_ALIKE[word] ?? null;
+
 export const isMultiplier = (w) => MULTIPLIERS.has(w);
 
 function simple(words, i) {

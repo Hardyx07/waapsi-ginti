@@ -8,6 +8,8 @@ db.version(1).stores({
   bookings: 'id, createdAt',
   events: '++id, bookingId, [bookingId+seq]',
 });
+// v2: recordings waiting for internet (not part of the log; removed once processed).
+db.version(2).stores({ queued: '++id, bookingId' });
 
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
@@ -41,3 +43,7 @@ export async function appendEvents(events) {
   const ids = await db.events.bulkAdd(events, { allKeys: true });
   return events.map((e, i) => ({ ...e, id: ids[i] }));
 }
+
+export const queueAudio = (bookingId, wav) => db.queued.add({ bookingId, wav, ts: Date.now() });
+export const queuedFor = (bookingId) => db.queued.where('bookingId').equals(bookingId).sortBy('id');
+export const dropQueued = (id) => db.queued.delete(id);
