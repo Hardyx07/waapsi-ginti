@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+server/public/
+demo/out/*
+!demo/out/narration.md
+!demo/out/shots/
+deck/out/*
+!deck/out/waapsi-ginti-deck.pdf
+*.log
