@@ -71,4 +71,9 @@ export const CASES = [
     { say: 'das shamiyana', needs: { ask: 'item' } },
     { say: 'kursi', aaya: { kursi: 10 } },
   ] },
+  { id: 'V', title: 'English words written in Devanagari (Deepgram hi)', steps: [
+    { say: 'twenty चेयर्स एंड ten टेबल्स', aaya: { kursi: 20, table: 10 } },
+    { say: 'वन ब्रोकन', needs: { ask: 'which-item' }, saved: 0 },
+    { say: 'टेबल', toota: { kursi: 0, table: 1 }, aaya: { table: 10 } },
+  ] },
 ];

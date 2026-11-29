@@ -22,3 +22,10 @@
 - New-booking form built in phase 3 already (name + −10/−1/+1/+10 steppers per item); items left at 0 are left out of the booking.
 - The seed booking has a fixed id "sharma-ji" so demo scripts can link straight to it.
 - demo/smoke.mjs = Playwright end-to-end check of the demo flow (typed input, 390x844), reused for review step 3.
+- Gemini model default changed from gemini-2.5-flash to gemini-flash-lite-latest: 2.5-flash now returns 404 "no longer available to new users", and full flash models returned 503 (high demand) tonight; flash-lite answered in ~1-2 s with correct JSON. Override with GEMINI_MODEL.
+- Deepgram nova-3 + language=hi accepted keyterm prompting in a live test; the code still retries without keyterms if Deepgram ever returns 400.
+- Wispr adapter written from api-docs.wisprflow.ai (POST platform-api.wisprflow.ai/api/v1/dash/api, Bearer key, base64 16 kHz WAV, language ["hi","en"], context.dictionary_context); untested, no key.
+- Live test with a fake mic (Windows TTS WAV -> Chromium) showed Deepgram hi writes English words in Devanagari ("चेयर्स एंड ... टेबल्स"); added those spellings + case V.
+- In browser-recognition mode the volume check is skipped (Android Chrome can't reliably share the mic between SpeechRecognition and getUserMedia); an empty transcript gives the noise reply instead.
+- The mic stream stays open while the pack-up screen is open so each press starts instantly; it's released when leaving the screen.
+- Presses shorter than 300 ms are ignored with a "hold the button" hint.

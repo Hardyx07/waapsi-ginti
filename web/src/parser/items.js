@@ -3,17 +3,17 @@ import { fold } from './normalize.js';
 
 export const CATALOG = [
   { id: 'kursi', hi: 'कुर्सी', en: 'Kursi',
-    aliases: 'kursi kursiyan kursiyon kursiya kursee chair chairs कुर्सी कुर्सियाँ कुर्सियां कुर्सियों कुर्सिया कुरसी चेयर चेयर्स' },
+    aliases: 'kursi kursiyan kursiyon kursiya kursee chair chairs कुर्सी कुर्सियाँ कुर्सियां कुर्सियों कुर्सिया कुरसी चेयर चेयर्स चेयरस' },
   { id: 'table', hi: 'टेबल', en: 'Table',
-    aliases: 'table tables tebal mez mej mezein टेबल टेबलें टेबुल मेज़ मेज मेजें' },
+    aliases: 'table tables tebal mez mej mezein टेबल टेबलें टेबलों टेबल्स टेबिल टेबुल मेज़ मेज मेजें' },
   { id: 'plate', hi: 'प्लेट', en: 'Plate',
-    aliases: 'plate plates plet pletein thali thaali thaliyan thaaliyan थाली थालियां थालियाँ प्लेट प्लेटें प्लेट्स' },
+    aliases: 'plate plates plet pletein thali thaali thaliyan thaaliyan थाली थालियां थालियाँ प्लेट प्लेटें प्लेटों प्लेट्स' },
   { id: 'gadda', hi: 'गद्दा', en: 'Gadda',
-    aliases: 'gadda gadde gaddey gaddon gada mattress mattresses गद्दा गद्दे गद्दों मैट्रेस' },
+    aliases: 'gadda gadde gaddey gaddon gada mattress mattresses गद्दा गद्दे गद्दों मैट्रेस मैट्रेसेस मैट्रेसेज़' },
   { id: 'gilaas', hi: 'गिलास', en: 'Gilaas',
-    aliases: 'gilaas gilas gilass glass glasses गिलास गिलासें गिलासों ग्लास ग्लासेस' },
+    aliases: 'gilaas gilas gilass glass glasses गिलास गिलासें गिलासों ग्लास ग्लासेस ग्लासेज़' },
   { id: 'dari', hi: 'दरी', en: 'Dari',
-    aliases: 'dari darri dariyan carpet carpets दरी दरियां दरियाँ कार्पेट' },
+    aliases: 'dari darri dariyan carpet carpets दरी दरियां दरियाँ कार्पेट कार्पेट्स' },
 ];
 
 const ALIASES = new Map(

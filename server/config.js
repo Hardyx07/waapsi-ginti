@@ -9,5 +9,6 @@ export function key(name, env = process.env) {
 export function publicConfig(env = process.env) {
   let stt = 'browser';
   if (key('DEEPGRAM_API_KEY', env)) stt = 'deepgram';
+  if (key('WISPR_API_KEY', env)) stt = 'wispr';
   return { stt, llm: Boolean(key('GEMINI_API_KEY', env)) };
 }

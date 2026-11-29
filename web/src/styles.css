@@ -160,3 +160,4 @@ a { color: var(--accent); }
 .tests td { padding: 3px 4px; border-top: 1px solid var(--line); vertical-align: top; color: var(--muted); }
 .tests td.say { color: var(--text); width: 34%; }
 .tests tr.bad td { color: var(--red); }
+.interim { margin: 0; font-size: 1.05rem; color: var(--accent); text-align: center; }

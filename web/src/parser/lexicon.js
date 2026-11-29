@@ -4,7 +4,7 @@ import { fold } from './normalize.js';
 
 const GROUPS = {
   aur: 'और aur plus',
-  more: 'more मोर',
+  more: 'more',
   do: 'दो',
   nahi: 'नहीं नही nahin nai nahee',
   no: 'नो',
@@ -63,6 +63,9 @@ export const canonical = (word) => CANON.get(word) || word;
 
 export const DAMAGE = new Set(['tooti', 'broken', 'kharab']);
 export const SEPARATORS = new Set(['aur', 'and', '|', 'unmein']);
+// English words a Hindi speech engine writes in Devanagari.
+const ENGLISH_IN_DEVANAGARI = [['एंड', 'and'], ['मोर', 'more']];
+for (const [w, c] of ENGLISH_IN_DEVANAGARI) CANON.set(fold(w), c);
 export const YES = new Set(['haan', 'yes', 'sahi']);
 export const NO = new Set(['nahi', 'no', 'galat']);
 export const CORRECTION_STARTERS = new Set(['nahi', 'no', 'galat']);
