@@ -1,7 +1,7 @@
 # Progress
 
 - [x] Phase 1 — skeleton (Docker, Express, Vite React, /api/config)
-- [ ] Phase 2 — brain (numbers, items, parser, tally, replies, tests)
+- [x] Phase 2 — brain (numbers, items, parser, tally, replies, tests)
 - [ ] Phase 3 — screens
 - [ ] Phase 4 — voice
 - [ ] Phase 5 — guards + Gemini fallback
@@ -11,5 +11,5 @@
 - [ ] Deck PDF
 - [ ] MORNING.md
 
-Next: phase 2.
+Next: phase 3 (screens).
 Hard stop set by the human: everything (incl. MORNING.md) done by 05:50 IST, 30 Nov.

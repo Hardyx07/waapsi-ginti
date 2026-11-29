@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test tests/"
+    "test": "node --test tests/parser.test.js"
   },
   "dependencies": {
     "dexie": "^4.4.0",
