@@ -156,3 +156,21 @@ docs/              spec, decisions, progress
 ```
 
 Data stays on the phone (IndexedDB). There are no accounts and no server database.
+
+## Demo video and screenshots
+
+The draft video is recorded from the running app by a script, so it can be
+re-made after any change:
+
+```bash
+docker compose up --build -d                 # the app on :3000 (with your keys, if any)
+cd server && PORT=3300 node index.js &       # optional: a no-key copy for the "key not set" shot
+cd demo && npm install && npx playwright install chromium
+node record.mjs                              # -> demo/out/waapsi-ginti-draft.mp4, narration.md, shots/
+```
+
+It drives the app with the typed input on a 390×844 phone viewport, injects
+caption bars from outside the app (the app code isn't changed), captures frames
+with Chrome's screencast at 2×, and encodes a 720×1280 MP4 with ffmpeg
+(`ffmpeg-static`). `narration.md` gets the voiceover script with the real
+timestamps. Cards live in `demo/cards/`.

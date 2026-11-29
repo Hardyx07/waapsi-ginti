@@ -35,3 +35,8 @@
 - Offline queue only covers server speech-to-text (Deepgram/Wispr): the recording is kept in IndexedDB table "queued" (separate from the append-only log) and transcribed in order when the browser is back online. Browser recognition can't queue (it needs the network itself), so offline + no server key = typing.
 - Sound-alike buttons only trigger on the ambiguous Roman spellings "sat"/"sath" (7 or 60?). Devanagari सात/साठ are distinct and never ask, so normal counting isn't slowed down.
 - Wispr adapter kept (written from docs, untested) — config reports "wispr" only when WISPR_API_KEY is set.
+- Layout fix found while recording: on a 390x844 phone the dock covered the spoken reply. The reply now sits in the dock just above the mic (always visible, thumb reach); grid rows tightened; mic 112 px.
+- Video: Playwright's recordVideo ignores deviceScaleFactor (blurry 390-px frames), so demo/record.mjs uses Chrome's CDP screencast at 2x and stitches frames with their real timing via ffmpeg concat.
+- Video story seeds four earlier loads (kursi 58, plate 150, gilaas 20, gadda 8) and adds one line ("paanch kursi aur baarah gilaas") so the "kya reh gaya" moment lands exactly on SPEC case I (2 chairs + 2 mattresses left) even though the correction hits the glasses.
+- Draft video is 1:57 (storyboard allows 3:00); the human's real-phone clip and Wispr clip will add time.
+- The MP4 is not committed (binary, demo/out is gitignored except narration.md and shots/).

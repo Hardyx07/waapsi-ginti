@@ -193,11 +193,11 @@ export default function PackUp({ id, config, navigate }) {
       <StatusBar config={config} sttOverride={sttOverride} notice={sttNotice} queued={queued} />
       <main className="content">
         <Grid booking={booking} sums={sums} flash={flash} showMissing={showMissing} />
-        <p className={`reply${thinking ? ' thinking' : ''}`} aria-live="polite">{thinking ? 'समझ रहा हूँ…' : reply}</p>
         {last && <LastEntry last={last} />}
         <History events={events} />
       </main>
       <footer className="dock">
+        <p className={`reply${thinking ? ' thinking' : ''}`} aria-live="polite">{thinking ? 'समझ रहा हूँ…' : reply}</p>
         <Questions pending={pending} booking={booking} events={events} say={(t) => handle(t, 'typed')} />
         {closed ? (
           <button type="button" className="primary wide" onClick={() => navigate(`/b/${booking.id}/summary`)}>

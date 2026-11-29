@@ -1,0 +1,17 @@
+html, body { margin: 0; height: 100%; background: #0b0b0d; color: #f6f3ea;
+  font-family: "Noto Sans Devanagari", "Nirmala UI", "Segoe UI", system-ui, sans-serif; }
+body { display: flex; flex-direction: column; justify-content: center; padding: 0 34px; box-sizing: border-box; }
+.kicker { color: #F2A623; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 15px; margin-bottom: 18px; }
+h1 { font-size: 40px; line-height: 1.12; margin: 0 0 18px; }
+h1 .hi { display: block; color: #F2A623; font-size: 30px; margin-top: 8px; }
+p { font-size: 24px; line-height: 1.4; margin: 0 0 18px; color: #e9e4d8; }
+p.small { font-size: 17px; color: #a19d93; }
+.line { opacity: 0; transform: translateY(10px); animation: in .7s ease-out forwards; }
+.d1 { animation-delay: .2s } .d2 { animation-delay: 1.6s } .d3 { animation-delay: 3.4s } .d4 { animation-delay: 5.4s }
+@keyframes in { to { opacity: 1; transform: none; } }
+.mic { width: 120px; height: 120px; border-radius: 50%; background: #F2A623; display: grid; place-items: center; margin: 10px 0 34px;
+  box-shadow: 0 0 0 10px rgba(242,166,35,.18), 0 0 0 26px rgba(242,166,35,.07); }
+.mic svg { width: 46px; height: 46px; }
+.steps { display: grid; gap: 10px; font-size: 26px; font-weight: 700; }
+.steps span { color: #F2A623; }
+.foot { position: absolute; bottom: 40px; left: 34px; right: 34px; font-size: 15px; color: #a19d93; }
