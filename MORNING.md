@@ -1,7 +1,7 @@
 # Good morning: Waapsi Ginti status
 
 Everything on the list is done: app, review, video draft, deck. Nothing is broken
-that I know of. **Not pushed to GitHub**: the repo has no remote (see step 1 below).
+that I know of. **Pushed to GitHub:** https://github.com/Hardyx07/waapsi-ginti (branch `main`).
 
 ## What works
 - `docker compose up --build` from a fresh clone with **no .env** → http://localhost:3000
@@ -52,9 +52,7 @@ Re-make the video after changes: `cd demo && node record.mjs`.
 Re-export the deck after editing `deck/deck.html`: `cd demo && npm run deck`.
 
 ## Your to-do list
-1. **Push to GitHub.** Create an empty public repo, then:
-   `git remote add origin https://github.com/<you>/waapsi-ginti.git && git push -u origin main`.
-   I checked: `.env` is not tracked and no key appears anywhere in git history.
+1. ~~Push to GitHub~~ — done: https://github.com/Hardyx07/waapsi-ginti (deck link filled in).
 2. **Real-phone clip (20–40 s).** The mic needs HTTPS or localhost on the phone. The easiest
    option is USB + `adb reverse tcp:3000 tcp:3000`, then open http://localhost:3000 in
    Chrome on the phone. Or deploy (step 6). Say 2–3 lines with background noise; it replaces
