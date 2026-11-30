@@ -13,6 +13,8 @@ async function deepgram(audio, items, env) {
     language: env.DEEPGRAM_LANGUAGE || 'hi',
     smart_format: 'false',
     numerals: 'false',
+    // Top guesses + per-word confidence, so Gemini can pick what fits the booking.
+    alternatives: '3',
   });
   const send = (withTerms) => {
     const q = new URLSearchParams(params);
@@ -33,7 +35,13 @@ async function deepgram(audio, items, env) {
   }
   if (!res.ok) throw new Error(`deepgram ${res.status}`);
   const body = await res.json();
-  return body?.results?.channels?.[0]?.alternatives?.[0]?.transcript || '';
+  const alts = body?.results?.channels?.[0]?.alternatives || [];
+  const best = alts[0] || {};
+  return {
+    transcript: best.transcript || '',
+    alternatives: [...new Set(alts.slice(1).map((a) => a.transcript).filter(Boolean))],
+    unsure: (best.words || []).filter((w) => w.confidence < 0.6).map((w) => w.word),
+  };
 }
 
 // Wispr Flow REST API (approval-only access). Written from the public docs at
@@ -62,7 +70,7 @@ export function sttProvider(env = process.env) {
 
 export async function transcribe(audio, items, env = process.env) {
   const provider = sttProvider(env);
-  if (provider === 'wispr') return wispr(audio, items, env);
+  if (provider === 'wispr') return { transcript: await wispr(audio, items, env), alternatives: [], unsure: [] };
   if (provider === 'deepgram') return deepgram(audio, items, env);
   const err = new Error('key not set');
   err.status = 400;

@@ -189,7 +189,12 @@ export function step(state0, transcript, source = 'typed') {
     pending: state.pending,
     lastItems: lastBatch(state.events).map((r) => r.itemId),
   });
-  const meta = { transcript, source };
+  return dispatch(state, parsed, { transcript, source });
+}
+
+// Everything after "what was said" -> guards, questions, log rows.
+function dispatch(state, parsed, meta) {
+  const { transcript, source } = meta;
   const closed = state.booking.status === 'closed';
 
   if (parsed.intent === 'repeat') return out(state.lastReply || replies.noise(), { intent: 'repeat', pending: state.pending });
@@ -265,4 +270,102 @@ export function stepFromLlm(state0, transcript, llm, source = 'voice') {
   }
   if (!rows.length) return out(replies.noise(), { pending: state.pending, unclear: true });
   return saveAdd(state, rows, { transcript, source, reason: rows.length > 1 ? 'llm' : null });
+}
+
+// ---- Gemini-first understanding ----
+// Gemini reads the sentence with the booking's numbers and the recent talk and
+// returns ONE action. The action is turned into the same `parsed` shape the
+// rule parser produces, so every guard, question and undo above still applies.
+// Gemini never writes totals.
+const AGENT_INTENTS = {
+  add: 'add', correct: 'correct', damage: 'damage', undo: 'undo', set_out: 'set-out', add_item: 'add-item',
+  all_back: 'all-back', status: 'status', close: 'close', reopen: 'reopen', yes: 'yes', no: 'no', repeat: 'repeat',
+  new_booking: 'new-booking',
+};
+
+const sameRows = (a, b) => {
+  const key = (rows) => rows.map((r) => `${r.itemId}:${r.qty}:${r.damaged || 0}`).sort().join('|');
+  return key(a) === key(b);
+};
+
+export function stepFromAgent(state0, transcript, agent, source = 'voice') {
+  const state = { ...state0, booking: effectiveBooking(state0.booking, state0.events) };
+  const meta = { transcript, source };
+  const ids = state.booking.items.map((i) => i.id);
+  const whole = (n) => Number.isInteger(n) && n > 0;
+  const items = Array.isArray(agent?.items) ? agent.items : [];
+  const first = items[0] || {};
+  const action = agent?.action;
+  const unsure = agent?.confidence === 'low';
+  const noise = () => out(replies.noise(), { pending: state.pending, unclear: true });
+
+  if (!action || action === 'noise') return noise();
+
+  // Impossible or unclear number: ask "13 या 30?" with buttons.
+  if (action === 'pick') {
+    const opts = (agent.options || []).filter(whole).slice(0, 2);
+    if (!ids.includes(first.itemId) || opts.length < 2) return noise();
+    return ask({ ask: 'pick', itemId: first.itemId, options: opts, damaged: 0 }, 'add');
+  }
+  if (action === 'ask_qty') {
+    if (!ids.includes(first.itemId)) return noise();
+    return ask({ ask: 'qty', itemId: first.itemId, damaged: 0 }, 'add');
+  }
+  if (action === 'answer') {
+    if (!state.pending) return noise();
+    if (whole(first.qty) && !first.itemId) return dispatch(state, { intent: 'answer-qty', qty: first.qty }, meta);
+    if (ids.includes(first.itemId)) return dispatch(state, { intent: 'answer-item', itemId: first.itemId }, meta);
+    if (whole(first.qty)) return dispatch(state, { intent: 'answer-qty', qty: first.qty }, meta);
+    return noise();
+  }
+  // "sab aa gaye bas chaar baaki" sometimes comes back as all_back with a number.
+  const act = action === 'all_back' && items.some((e) => whole(e.qty)) ? 'add' : action;
+  if (act === 'add') {
+    const rules = parse(transcript, { items: ids, pending: state.pending, lastItems: lastBatch(state.events).map((r) => r.itemId) });
+    const ruleRows = rules.intent === 'add' && !rules.unclear ? rules.events || [] : [];
+    const rows = [];
+    for (const e of items) {
+      if (!ids.includes(e.itemId)) {
+        const word = String(e.word || e.itemId || '').slice(0, 40);
+        if (!word) continue;
+        return ask({ ask: 'item', word, qty: whole(e.qty) ? e.qty : null, damaged: 0, others: rows }, 'add');
+      }
+      if (!whole(e.qty)) return ask({ ask: 'qty', itemId: e.itemId, damaged: 0, others: rows }, 'add');
+      let damaged = Number.isInteger(e.damaged) && e.damaged >= 0 ? e.damaged : 0;
+      // Gemini sometimes drops "ek toota"; the rule parser is exact about it.
+      const same = ruleRows.find((r) => r.itemId === e.itemId && r.qty === e.qty);
+      if (!damaged && same?.damaged > 0) damaged = same.damaged;
+      rows.push({ type: 'add', itemId: e.itemId, qty: e.qty, damaged });
+    }
+    if (!rows.length) return noise();
+    // Cross-check with the rule parser: if it read different numbers, ask first.
+    const disagree = ruleRows.length > 0 && !sameRows(ruleRows, rows);
+    return saveAdd(state, rows, { ...meta, reason: unsure || disagree ? 'llm' : null });
+  }
+
+  const intent = AGENT_INTENTS[act];
+  if (!intent) return noise();
+  const parsed = { intent };
+  if (intent === 'correct' || intent === 'damage') {
+    const itemId = ids.includes(first.itemId) ? first.itemId : null;
+    const qty = whole(first.qty) ? first.qty : null;
+    const damaged = Number.isInteger(first.damaged) && first.damaged >= 0 ? first.damaged : null;
+    if (intent === 'damage' && damaged === null) return noise();
+    if (intent === 'correct' && qty === null && damaged === null) return noise();
+    parsed.events = [{ itemId, qty: intent === 'damage' ? null : qty, damaged }];
+    if (intent === 'damage') parsed.events[0].damaged = damaged;
+  }
+  if (intent === 'set-out') {
+    if (!ids.includes(first.itemId) || !whole(first.qty)) return noise();
+    Object.assign(parsed, { itemId: first.itemId, qty: first.qty });
+  }
+  if (intent === 'add-item') {
+    const known = catalogItem(first.itemId) ? first.itemId : findItem(fold(String(first.word || first.itemId || '')));
+    const word = String(first.word || first.itemId || '').trim().slice(0, 40);
+    if (!known && !word) return noise();
+    Object.assign(parsed, { itemId: known || null, word, qty: whole(first.qty) ? first.qty : null });
+  }
+  if (intent === 'all-back') parsed.itemId = ids.includes(first.itemId) ? first.itemId : null;
+  if (intent === 'status' && ids.includes(first.itemId)) Object.assign(parsed, { intent: 'status-one', itemId: first.itemId });
+  return dispatch(state, parsed, meta);
 }

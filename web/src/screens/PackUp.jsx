@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { appendEvents, closeBooking, dropQueued, getBooking, getEvents, queueAudio, queuedFor, reopenBooking } from '../db.js';
-import { step, stepFromLlm } from '../engine.js';
+import { step, stepFromAgent, stepFromLlm } from '../engine.js';
 import { effectiveBooking, lastBatch, totals } from '../tally.js';
 import { name, replies } from '../replies.js';
-import { parseWithAi, transcribe } from '../api.js';
+import { parseWithAgent, parseWithAi, sttDetail, transcribe } from '../api.js';
 import { speak } from '../voice/tts.js';
+import { agentContext } from '../agentContext.js';
 import { vlog } from '../voice/debug.js';
 import { Bilingual, Header, StatusBar } from './common.jsx';
 import Grid from './Grid.jsx';
@@ -67,6 +68,7 @@ export default function PackUp({ id, config, navigate }) {
   const live = useRef({ booking: null, events: [], pending: null });
   const busy = useRef(false);
   const lastReply = useRef('');
+  const history = useRef([]);
   const [view, setView] = useState({ booking: null, events: [], pending: null });
   const [missingBooking, setMissingBooking] = useState(false);
   const [reply, setReply] = useState('');
@@ -106,8 +108,25 @@ export default function PackUp({ id, config, navigate }) {
     if (!text || !state.booking || busy.current) return;
     busy.current = true;
     try {
-      let res = step({ ...state, lastReply: lastReply.current }, text, source);
-      if (res.unclear && config.llm && !state.pending) {
+      const st = { ...state, lastReply: lastReply.current };
+      let res = step(st, text, source);
+      // Gemini first when online: it sees the booking's numbers, the recent talk
+      // and Deepgram's other guesses. Simple replies to a question (haan / nahi /
+      // a button) and offline use stay on the rules.
+      const simpleAnswer = state.pending && ['yes', 'no', 'answer-qty', 'answer-item'].includes(res.intent) && !res.unclear;
+      const useAgent = config.llm && navigator.onLine && source !== 'button' && !simpleAnswer;
+      if (useAgent) {
+        setThinking(true);
+        try {
+          const ai = await parseWithAgent(text, agentContext(st, history.current, source === 'voice' ? sttDetail(text) : null));
+          vlog('gemini understood', ai);
+          res = { ...stepFromAgent(st, text, ai, source), viaAi: true };
+        } catch (err) {
+          vlog('gemini failed, using rules', String(err?.message || err));
+        } finally {
+          setThinking(false);
+        }
+      } else if (res.unclear && config.llm && !state.pending) {
         setThinking(true);
         try {
           const ai = await parseWithAi(text, state.booking);
@@ -141,6 +160,7 @@ export default function PackUp({ id, config, navigate }) {
       if (changed.length) setFlash((f) => Object.fromEntries([...Object.entries(f), ...changed.map((c) => [c, (f[c] || 0) + 1])]));
       if (res.intent === 'status') setShowMissing(true);
       lastReply.current = res.reply;
+      history.current = [...history.current, { said: text, reply: res.reply }].slice(-4);
       setReply(res.reply);
       setLast({ text, source, res });
       speak(res.reply);
@@ -221,13 +241,13 @@ export default function PackUp({ id, config, navigate }) {
       </main>
       <footer className="dock">
         <p className={`reply${thinking ? ' thinking' : ''}`} aria-live="polite">{thinking ? 'समझ रहा हूँ…' : reply}</p>
-        <Questions pending={pending} booking={booking} events={events} say={(t) => handle(t, 'typed')} />
+        <Questions pending={pending} booking={booking} events={events} say={(t) => handle(t, 'button')} />
         {closed && !pending ? (
           <div className="closed-actions">
             <button type="button" className="primary wide" onClick={() => navigate(`/b/${booking.id}/summary`)}>
               <Bilingual hi="समरी देखो" en="See summary" />
             </button>
-            <button type="button" className="secondary wide" onClick={() => handle('booking kholo', 'typed')}>
+            <button type="button" className="secondary wide" onClick={() => handle('booking kholo', 'button')}>
               <Bilingual hi="फिर से खोलो" en="Reopen booking" />
             </button>
           </div>

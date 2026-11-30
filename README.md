@@ -59,7 +59,7 @@ what's active ("key not set" when a key is missing).
 | Key | Unlocks | Without it |
 |---|---|---|
 | `DEEPGRAM_API_KEY` | Deepgram Nova-3 Hindi speech-to-text, with the booking's item names sent as key terms | The phone browser's own speech recognition (Chrome, `hi-IN`) |
-| `GEMINI_API_KEY` | Gemini reads unusual sentences the rule parser can't (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`) | The app asks the user to say it again |
+| `GEMINI_API_KEY` | Gemini reads every spoken/typed sentence first, with the booking's numbers and recent talk (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`) | The offline rule parser reads it instead |
 | `WISPR_API_KEY` | Wispr Flow as the speech engine (takes priority over Deepgram) | Deepgram or browser |
 
 Keys stay on the server. The browser only ever sees `/api/config`, which returns
@@ -92,10 +92,19 @@ no Hindi voice, the reply stays on screen in big text and a short beep plays.
 ## How a sentence becomes a number
 
 ```
-transcript ──► rule parser (parser/*.js, pure, offline, free)
-                 │ understood ──────────────────────────────┐
-                 │ not understood + Gemini key ──► /api/parse │ (multi-item AI results are read back: "सही है?")
-                 ▼                                            ▼
+speech (Deepgram: best guess + 2 alternatives + unsure words)
+   │
+   ├─ online + Gemini key ──► /api/parse (kind: agent)
+   │     Gemini sees: the sentence, the alternatives, every item's
+   │     गया/आया/बाकी/टूटा, the last 4 exchanges, the open question,
+   │     and a sound-alike list (dairy → दरी, cursive → कुर्सी, saath vs saat).
+   │     It returns ONE action: add / correct / undo / set_out / add_item /
+   │     all_back / status / close / pick ("13 या 30?") / noise …
+   │     Cross-check: the rule parser reads the same sentence; if the numbers
+   │     differ, or Gemini says confidence = low, the app reads back "सही है?".
+   │
+   └─ offline, no key, or Gemini fails ──► rule parser (parser/*.js, pure, free)
+                 ▼
              guard checks in code (engine.js): missing number? unknown item?
              more back than went out? more broken than counted?
                  │ ok                       │ unsure ──► ask, with big buttons
@@ -103,7 +112,10 @@ transcript ──► rule parser (parser/*.js, pure, offline, free)
              append-only event log (IndexedDB) ──► tally.js ──► grid + Hindi reply
 ```
 
-- **AI never calculates or stores a number.** The parser and Gemini only *extract*
+- **AI never calculates or stores a number.** Gemini picks an action and the
+  numbers that were said; it goes through the same guards, questions and undo as
+  the rule parser. Haan/nahi and button presses skip Gemini (instant). The parser
+  and Gemini only *extract*
   entries ("20 kursi, 1 broken"). Totals come only from `tally.js`, which replays
   the event log.
 - The log is **append-only**: corrections ("nahi, pichhla atthara tha") and undo
@@ -169,7 +181,7 @@ server/            Node 20 + Express (ESM): static app + API
   index.js         routes, static files, SPA fallback
   config.js        which providers are on (never exposes keys)
   stt.js           Deepgram + Wispr adapters
-  llm.js           Gemini fallback parser + validation
+  llm.js           Gemini agent prompt (context, sound-alikes, actions) + validation
 web/               Vite + React (plain JS) + Dexie (IndexedDB)
   src/parser/      normalize, numbers, items, lexicon, parse (pure)
   src/engine.js    one utterance -> new events + reply (guards live here)

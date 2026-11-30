@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test tests/parser.test.js tests/contrast.test.js"
+    "test": "node --test tests/parser.test.js tests/contrast.test.js tests/agent.test.js"
   },
   "dependencies": {
     "@fontsource/mukta": "^5.3.0",

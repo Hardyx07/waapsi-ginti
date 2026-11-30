@@ -32,7 +32,23 @@ export async function transcribe(audio, itemNames) {
   const body = await call(`/api/stt?${query}`, {
     method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: audio,
   }, 15000);
-  return String(body.transcript || '');
+  const transcript = String(body.transcript || '');
+  lastStt = { transcript, alternatives: body.alternatives || [], unsure: body.unsure || [] };
+  return transcript;
+}
+
+// Deepgram's other guesses for the last recording (sent along to Gemini).
+let lastStt = { transcript: '', alternatives: [], unsure: [] };
+export const sttDetail = (text) => (lastStt.transcript === text ? lastStt : { alternatives: [], unsure: [] });
+
+// Gemini-first: one action for the sentence, given the booking's numbers and
+// the recent talk. Returns { action, items, options, confidence, heard }.
+export function parseWithAgent(transcript, context) {
+  const items = context.items.map((i) => ({ id: i.id, names: i.names }));
+  return call('/api/parse', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ transcript, items, kind: 'agent', context }),
+  }, 14000);
 }
 
 // Home screen AI fallback: { name, events: [{ itemId, qty, known }] }.

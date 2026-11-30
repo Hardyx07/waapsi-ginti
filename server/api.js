@@ -24,10 +24,11 @@ const itemHints = (raw) => String(raw || '').split(',').map((s) => s.trim()).fil
 export async function handleStt(audio, itemsQuery, env = process.env) {
   if (!audio || audio.length < 100) return fail(400, 'no audio');
   try {
-    const transcript = await transcribe(audio, itemHints(itemsQuery), env);
+    const { transcript, alternatives, unsure } = await transcribe(audio, itemHints(itemsQuery), env);
     const seconds = Math.max(0, (audio.length - 44) / 32000).toFixed(1);
     console.log(`stt: ${(audio.length / 1024).toFixed(0)} KB (~${seconds} s) -> ${JSON.stringify(transcript)}`);
-    return ok({ transcript });
+    if (alternatives.length || unsure.length) console.log(`stt: alternatives ${JSON.stringify(alternatives)} unsure ${JSON.stringify(unsure)}`);
+    return ok({ transcript, alternatives, unsure });
   } catch (err) {
     if (err.status === 400) return fail(400, err.message);
     console.warn('stt failed:', err.message, err.cause?.code || '');
@@ -36,12 +37,12 @@ export async function handleStt(audio, itemsQuery, env = process.env) {
 }
 
 export async function handleParse(body, env = process.env) {
-  const { transcript, items, kind } = body || {};
+  const { transcript, items, kind, context } = body || {};
   if (typeof transcript !== 'string' || !transcript.trim() || !Array.isArray(items)) {
     return fail(400, 'transcript and items required');
   }
   try {
-    return ok(await parseWithGemini(transcript.slice(0, 500), items.slice(0, 40), env, kind === 'booking' ? 'booking' : 'count'));
+    return ok(await parseWithGemini(transcript.slice(0, 500), items.slice(0, 40), env, ['booking', 'agent'].includes(kind) ? kind : 'count', context));
   } catch (err) {
     if (err.status === 400) return fail(400, err.message);
     console.warn('parse failed:', err.message, err.cause?.code || '');
