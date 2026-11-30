@@ -84,7 +84,7 @@ export async function parseWithGemini(transcript, items, env = process.env) {
     .map((i) => ({ id: i.id.slice(0, 20), names: (Array.isArray(i.names) ? i.names : []).map(String).slice(0, 6) }));
   const list = clean.map((i) => `- ${i.id}: ${i.names.join(', ')}`).join('\n');
   const prompt = PROMPT.replace('{ITEMS}', list).replace('{TEXT}', JSON.stringify(transcript));
-  const model = env.GEMINI_MODEL || 'gemini-flash-lite-latest';
+  const model = env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',

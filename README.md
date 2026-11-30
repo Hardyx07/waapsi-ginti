@@ -49,7 +49,7 @@ what's active ("key not set" when a key is missing).
 | Key | Unlocks | Without it |
 |---|---|---|
 | `DEEPGRAM_API_KEY` | Deepgram Nova-3 Hindi speech-to-text, with the booking's item names sent as key terms | The phone browser's own speech recognition (Chrome, `hi-IN`) |
-| `GEMINI_API_KEY` | Gemini reads unusual sentences the rule parser can't (`GEMINI_MODEL`, default `gemini-flash-lite-latest`) | The app asks the user to say it again |
+| `GEMINI_API_KEY` | Gemini reads unusual sentences the rule parser can't (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`) | The app asks the user to say it again |
 | `WISPR_API_KEY` | Wispr Flow as the speech engine (takes priority over Deepgram) | Deepgram or browser |
 
 Keys stay on the server. The browser only ever sees `/api/config`, which returns

@@ -1,3 +1,5 @@
+import dns from 'node:dns';
+import net from 'node:net';
 import express from 'express';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -5,6 +7,12 @@ import { fileURLToPath } from 'node:url';
 import { publicConfig } from './config.js';
 import { transcribe } from './stt.js';
 import { parseWithGemini } from './llm.js';
+
+// Many Indian networks (e.g. NAT64/IPv6 mobile and home ISPs) hand out IPv6
+// addresses that can't be reached from Docker. Node's default 250 ms IPv6->IPv4
+// fallback then times out ("fetch failed"). Prefer IPv4 and give each attempt longer.
+dns.setDefaultResultOrder('ipv4first');
+net.setDefaultAutoSelectFamilyAttemptTimeout(2500);
 
 const here = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(here, 'public');
@@ -25,7 +33,7 @@ app.post('/api/stt', express.raw({ type: ['audio/*', 'application/octet-stream']
     res.json({ transcript });
   } catch (err) {
     if (err.status === 400) return res.status(400).json({ error: err.message });
-    console.warn('stt failed:', err.message);
+    console.warn('stt failed:', err.message, err.cause?.code || '');
     res.status(502).json({ error: 'stt failed' });
   }
 });
@@ -39,7 +47,7 @@ app.post('/api/parse', express.json({ limit: '64kb' }), async (req, res) => {
     res.json(await parseWithGemini(transcript.slice(0, 500), items.slice(0, 20)));
   } catch (err) {
     if (err.status === 400) return res.status(400).json({ error: err.message });
-    console.warn('parse failed:', err.message);
+    console.warn('parse failed:', err.message, err.cause?.code || '');
     res.status(502).json({ error: 'parse failed' });
   }
 });

@@ -21,7 +21,7 @@ that I know of. **Not pushed to GitHub**: the repo has no remote (see step 1 bel
 - **Wispr adapter is written but untested** (no key; their API is approval-only).
   It turns on by itself if `WISPR_API_KEY` is set. The README says so.
 - **Gemini model changed:** `gemini-2.5-flash` (in the spec) now returns 404 for new users,
-  so the default is `gemini-flash-lite-latest` (fast, worked fine). Change it with `GEMINI_MODEL`.
+  so the default is `gemini-3.5-flash-lite` (checked against the model list; fast, same answers). Change it with `GEMINI_MODEL`.
 - Small Hindi grammar gaps from the fixed templates, e.g. "कितनी गद्दा?" instead of
   "कितने गद्दे?". Harmless, noted in docs/DECISIONS.md.
 - Real phone + real noise is **not tested**. That's your clip this morning.

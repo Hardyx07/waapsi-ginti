@@ -63,10 +63,20 @@ export function createSpeechInput({ config, booking, onLevel, onInterim, onProvi
   const hints = [...new Set(booking.items.flatMap((i) => [i.hi, i.en]))];
   let active = null;
   let pressedAt = 0;
+  // After a failed server call, only the NEXT press uses browser recognition;
+  // then the server is tried again (a network blip must not disable it for good).
+  let retryServer = false;
 
-  const fallBack = (message) => {
+  const fallBack = (message, { once = false } = {}) => {
     mode = Recognition ? 'browser' : 'none';
+    retryServer = once && Recognition !== null;
     onProvider?.(mode === 'browser' ? 'browser' : 'typed', message);
+  };
+  const backToServer = () => {
+    if (!retryServer) return;
+    retryServer = false;
+    mode = 'server';
+    onProvider?.(config.stt, '');
   };
 
   return {
@@ -115,21 +125,24 @@ export function createSpeechInput({ config, booking, onLevel, onInterim, onProvi
         } catch (err) {
           // Network dropped mid-call: keep the recording for later.
           if (!navigator.onLine || err instanceof TypeError) return { kind: 'offline', wav: rec.wav };
-          fallBack('सर्वर से आवाज़ नहीं पहचानी — अगली बार ब्राउज़र से');
+          fallBack('सर्वर से आवाज़ नहीं पहचानी — अगली बार ब्राउज़र से', { once: true });
           return { kind: 'error', message: 'stt failed' };
         }
       }
       if (was === 'browser') {
         const { transcript, error } = await recognizer.stop();
         onInterim?.('');
+        backToServer();
         if (held < SHORT_PRESS_MS) return { kind: 'short' };
         if (error === 'not-allowed' || error === 'service-not-allowed') {
           mode = 'none';
           onProvider?.('typed', 'माइक की इजाज़त नहीं मिली — नीचे लिखो');
           return { kind: 'error', message: error };
         }
-        if (error === 'network') {
-          onProvider?.('browser', 'ब्राउज़र की पहचान को नेट चाहिए — नीचे लिख सकते हो');
+        if (error === 'network' && !transcript) {
+          // Not the speaker's fault: say so instead of "आवाज़ साफ़ नहीं आई".
+          if (mode === 'browser') onProvider?.('browser', 'ब्राउज़र की पहचान को नेट चाहिए — नीचे लिख सकते हो');
+          return { kind: 'error', message: 'network' };
         }
         return transcript ? { kind: 'text', text: transcript } : { kind: 'noise' };
       }
