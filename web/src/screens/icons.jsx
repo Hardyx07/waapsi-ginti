@@ -10,6 +10,7 @@ const PATHS = {
   back: <path d="m15 18-6-6 6-6" />,
   check: <path d="M20 6 9 17l-5-5" />,
   receipt: <><path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2Z" /><path d="M8 8h8M8 12h8M8 16h5" /></>,
+  truck: <><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></>,
   download: <><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></>,
   whatsapp: <path d="M3 21l1.6-4.6A8.5 8.5 0 1 1 8 19.6Z" />,
   x: <path d="M18 6 6 18M6 6l12 12" />,

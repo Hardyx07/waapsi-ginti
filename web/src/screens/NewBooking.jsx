@@ -8,6 +8,8 @@ const STEPS = [10, 1];
 
 export default function NewBooking({ navigate }) {
   const [name, setName] = useState('');
+  const [vehicle, setVehicle] = useState('');
+  const [supervisor, setSupervisor] = useState('');
   const [counts, setCounts] = useState(Object.fromEntries(CATALOG.map((c) => [c.id, 0])));
   const [error, setError] = useState('');
   const [all, setAll] = useState(false);
@@ -20,7 +22,7 @@ export default function NewBooking({ navigate }) {
     e.preventDefault();
     if (!name.trim()) { setError('नाम लिखो · Enter a name'); return; }
     if (!total) { setError('कम से कम एक चीज़ · Add at least one item'); return; }
-    const booking = makeBooking(name, counts);
+    const booking = makeBooking(name, counts, { vehicle, supervisor });
     await addBooking(booking);
     navigate(`/b/${booking.id}`, { replace: true });
   }
@@ -33,6 +35,16 @@ export default function NewBooking({ navigate }) {
           <Bilingual hi="नाम" en="Booking name" />
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="वर्मा जी की शादी" autoComplete="off" />
         </label>
+        <div className="field-row">
+          <label className="field">
+            <Bilingual hi="गाड़ी नंबर" en="Vehicle no. (optional)" />
+            <input value={vehicle} onChange={(e) => setVehicle(e.target.value.toUpperCase())} placeholder="RJ 14 GA 4082" autoComplete="off" autoCapitalize="characters" />
+          </label>
+          <label className="field">
+            <Bilingual hi="सुपरवाइज़र" en="Supervisor (optional)" />
+            <input value={supervisor} onChange={(e) => setSupervisor(e.target.value)} placeholder="राकेश कुमार" autoComplete="off" />
+          </label>
+        </div>
         <p className="muted">कितना सामान गया? · How many went out?</p>
         <ul className="steppers">
           {shown.map((c) => (

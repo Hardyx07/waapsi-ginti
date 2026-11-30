@@ -88,7 +88,7 @@ await page.waitForTimeout(400);
 check('closed reply', await reply(), 'बुकिंग बंद। समरी भेज सकते हो।');
 await page.locator('.dock .primary').click();
 await page.waitForSelector('.summary');
-const href = await page.locator('a.wa').getAttribute('href');
+const href = await page.locator('a.wa-solid').getAttribute('href');
 check('whatsapp link', href.startsWith('https://wa.me/?text='), true);
 check('summary signs off', decodeURIComponent(href).includes('— Waapsi Ginti'), true);
 await shot('05-summary');

@@ -155,9 +155,6 @@ export default function Bookings({ navigate, config }) {
         <button type="button" className="secondary wide" onClick={() => navigate('/new')}>
           <Bilingual hi="+ फ़ॉर्म से नई बुकिंग" en="New booking (form)" />
         </button>
-        <p className="footer-link">
-          <Link to="/test" navigate={navigate}>/test · टेस्ट</Link>
-        </p>
       </main>
       <footer className="dock">
         {voice.draft?.items?.length > 0 && (

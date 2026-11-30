@@ -414,6 +414,76 @@ h1, h2, .card-head, .ov-pct, .grid tbody td, .totals b { letter-spacing: -0.02em
 @keyframes blink { 50% { opacity: 0.25; } }
 .closed-actions .wide { min-height: 50px; }
 
+/* =====================================================================
+   Bill: paper return receipt (बही-खाता पर्ची). Paper colours are fixed
+   (it is a printed slip in both themes), ink is near-black.
+   ===================================================================== */
+.details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: var(--s4); }
+.details label { display: grid; gap: 4px; font-size: 0.74rem; font-weight: 600; color: var(--text-muted); }
+.details label span { display: inline-flex; align-items: center; gap: 4px; }
+.details input { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font-size: 0.95rem; color: var(--text); }
+.details .save { grid-column: 1 / -1; justify-content: center; background: var(--accent); color: var(--on-accent); border: 0; }
+.field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s2); }
+.field-row input { min-width: 0; width: 100%; }
+
+.receipt {
+  --paper: #f7f2e7; --ink: #1d1a14; --ink-2: #5d5546; --rule: #d9cfbb; --good: #0f6b3a; --bad: #a3231b;
+  position: relative; background: var(--paper); color: var(--ink); padding: 26px 18px 30px;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.25));
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%,
+                conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%;
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.receipt .mono { font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.r-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--rule); }
+.r-head small { font-size: 0.72rem; color: var(--ink-2); font-weight: 600; }
+.r-head h2 { margin: 2px 0; font-size: 1.35rem; font-weight: 700; color: var(--ink); }
+.r-head p { margin: 0; font-size: 0.75rem; color: var(--ink-2); }
+.stamp { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 6px 10px; border-radius: 10px; border: 2px solid var(--ink-2); color: var(--ink-2); font-weight: 700; font-size: 0.8rem; transform: rotate(-4deg); }
+.stamp.done { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+.r-info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 14px 0; padding: 12px; border-radius: 10px; background: rgba(0, 0, 0, 0.045); }
+.r-info dt { font-size: 0.68rem; color: var(--ink-2); font-weight: 600; }
+.r-info dd { margin: 2px 0 0; font-size: 0.92rem; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+
+.r-total { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid #e4c98f; background: #fbeccb; font-size: 0.8rem; }
+.r-total span { font-weight: 700; color: #7a4a00; }
+.r-total b { font-size: 0.85rem; color: #4e3200; }
+.r-total em { font-style: normal; }
+.r-total .bad, .r-table .bad { color: var(--bad); }
+.r-total .good, .r-table .good { color: var(--good); }
+
+.r-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.r-table thead th { padding: 7px 4px; font-size: 0.7rem; color: var(--ink-2); font-weight: 600; text-align: right; background: rgba(0, 0, 0, 0.06); }
+.r-table thead th:first-child { text-align: left; padding-left: 8px; }
+.r-table tbody th { text-align: left; padding: 9px 8px; font-weight: 700; color: var(--ink); }
+.r-table td { text-align: right; padding: 9px 4px; font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; color: var(--ink); }
+.r-table td:last-child { padding-right: 8px; font-weight: 700; }
+.r-table tbody tr { border-bottom: 1px solid var(--rule); }
+.r-table .zero { color: var(--ink-2); }
+
+.r-notice { margin-top: 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid #ecb6b0; background: #fbe7e4; color: #6d1710; font-size: 0.84rem; }
+.r-notice b { display: flex; align-items: center; gap: 5px; color: var(--bad); }
+.r-notice p { margin: 4px 0 0; }
+.r-notice.ok { border-color: #a9d8bb; background: #e3f4e9; }
+.r-notice.ok b { color: var(--good); }
+
+.r-foot { display: grid; justify-items: center; gap: 6px; margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--rule); }
+.barcode { display: flex; align-items: stretch; height: 44px; max-width: 100%; overflow: hidden; }
+.barcode i { display: block; background: var(--ink); }
+.r-foot span { font-size: 0.72rem; letter-spacing: 0.18em; color: var(--ink-2); }
+
+.dock-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.dock-row .secondary { min-height: 50px; font-size: 0.95rem; gap: 6px; }
+.wa-solid { background: var(--whatsapp); color: var(--on-whatsapp); }
+.wa-solid .bi small { color: var(--on-whatsapp); opacity: 0.85; }
+
+@media print {
+  .details, .dock { display: none !important; }
+  .receipt { filter: none; max-width: 520px; margin: 0 auto; -webkit-mask: none; mask: none; border: 1px dashed #999; }
+  .receipt, .r-total, .r-notice, .r-info, .r-table thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
 /* Respect "reduce motion": no pops, rings, flashes or slides. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
