@@ -56,12 +56,12 @@ function createBrowserRecognizer({ onInterim }) {
 
 // Returns an object with press()/release()/dispose(). release() resolves to
 //   { kind: 'text', text } | { kind: 'noise' } | { kind: 'short' } | { kind: 'error', message }
-export function createSpeechInput({ config, booking, onLevel, onInterim, onProvider }) {
+export function createSpeechInput({ config, hints: hintWords = [], onLevel, onInterim, onProvider }) {
   let mode = config.stt !== 'browser' && canRecord() ? 'server' : 'browser';
   if (mode === 'browser' && !Recognition) mode = 'none';
   const recorder = canRecord() ? createRecorder({ onLevel }) : null;
   const recognizer = Recognition ? createBrowserRecognizer({ onInterim }) : null;
-  const hints = [...new Set(booking.items.flatMap((i) => [i.hi, i.en]))];
+  const hints = [...new Set(hintWords)].slice(0, 40);
   let active = null;
   let pressedAt = 0;
   // After a failed server call, only the NEXT press uses browser recognition;

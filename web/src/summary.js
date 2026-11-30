@@ -1,5 +1,5 @@
 // Plain-text summary for WhatsApp. Numbers come from tally.js only.
-import { summaryCounts, totals } from './tally.js';
+import { bookingItems, summaryCounts, totals } from './tally.js';
 import { name } from './replies.js';
 
 export const formatDate = (ts) => new Date(ts).toLocaleDateString('en-IN', {
@@ -10,7 +10,7 @@ export function summaryText(booking, events) {
   const sums = totals(booking, events);
   const { missing, damaged, extra } = summaryCounts(booking, events);
   const lines = [`*${booking.name}*`, `${formatDate(booking.createdAt)} · वापसी गिनती`, ''];
-  for (const { id } of booking.items) {
+  for (const { id } of bookingItems(booking, events)) {
     const { gaya, aaya, toota, baaki } = sums[id];
     let line = `${name(id)}: गया ${gaya}, आया ${aaya}`;
     if (toota) line += `, टूटा ${toota}`;

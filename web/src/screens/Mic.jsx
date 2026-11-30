@@ -11,7 +11,8 @@ const MicIcon = () => (
   </svg>
 );
 
-export default function Mic({ config, booking, onTranscript, onNoise, onProvider, onOffline }) {
+// hints: words the speech engine should expect (item names). hintsKey: when to rebuild.
+export default function Mic({ config, hints = [], hintsKey = '', onTranscript, onNoise, onProvider, onOffline, placeholder }) {
   const input = useRef(null);
   const holding = useRef(false);
   const button = useRef(null);
@@ -24,7 +25,7 @@ export default function Mic({ config, booking, onTranscript, onNoise, onProvider
   useEffect(() => {
     const speech = createSpeechInput({
       config,
-      booking,
+      hints,
       onLevel: (level) => button.current?.style.setProperty('--level', level.toFixed(2)),
       onInterim: setInterim,
       onProvider: (provider, notice) => {
@@ -41,7 +42,7 @@ export default function Mic({ config, booking, onTranscript, onNoise, onProvider
     }
     return () => speech.dispose();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config.stt, booking.id]);
+  }, [config.stt, hintsKey]);
 
   // phase: idle -> starting -> listening -> working -> idle
   const phase = useRef('idle');
@@ -124,7 +125,7 @@ export default function Mic({ config, booking, onTranscript, onNoise, onProvider
       </button>
       <span className="mic-label">{hint || label}</span>
       <form className="typed" onSubmit={submit}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="या लिखो · or type: 20 kursi" aria-label="Type an entry" autoComplete="off" />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder || 'या लिखो · or type: 20 kursi'} aria-label="Type an entry" autoComplete="off" />
         <button type="submit" aria-label="Send">↵</button>
       </form>
     </>

@@ -42,12 +42,12 @@ app.post('/api/stt', express.raw({ type: ['audio/*', 'application/octet-stream']
 });
 
 app.post('/api/parse', express.json({ limit: '64kb' }), async (req, res) => {
-  const { transcript, items } = req.body || {};
+  const { transcript, items, kind } = req.body || {};
   if (typeof transcript !== 'string' || !transcript.trim() || !Array.isArray(items)) {
     return res.status(400).json({ error: 'transcript and items required' });
   }
   try {
-    res.json(await parseWithGemini(transcript.slice(0, 500), items.slice(0, 20)));
+    res.json(await parseWithGemini(transcript.slice(0, 500), items.slice(0, 40), process.env, kind === 'booking' ? 'booking' : 'count'));
   } catch (err) {
     if (err.status === 400) return res.status(400).json({ error: err.message });
     console.warn('parse failed:', err.message, err.cause?.code || '');

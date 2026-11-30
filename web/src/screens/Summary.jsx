@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getBooking, getEvents } from '../db.js';
-import { summaryCounts, totals } from '../tally.js';
+import { getBooking, getEvents, reopenBooking } from '../db.js';
+import { effectiveBooking, summaryCounts, totals } from '../tally.js';
 import { formatDate, summaryText, whatsappUrl } from '../summary.js';
 import { Bilingual, Header } from './common.jsx';
 
@@ -17,7 +17,9 @@ export default function Summary({ id, navigate }) {
   if (!data) return <div className="screen" />;
   if (data.missing) return <div className="screen"><Header title="बुकिंग नहीं मिली" sub="Booking not found" back="/" navigate={navigate} /></div>;
 
-  const { booking, events } = data;
+  const { events } = data;
+  const booking = effectiveBooking(data.booking, events);
+  const reopen = async () => { await reopenBooking(booking.id); navigate(`/b/${booking.id}`); };
   const sums = totals(booking, events);
   const { missing, damaged } = summaryCounts(booking, events);
   const text = summaryText(booking, events);
@@ -55,6 +57,11 @@ export default function Summary({ id, navigate }) {
         <a className="primary wide whatsapp" href={whatsappUrl(text)} target="_blank" rel="noreferrer">
           <Bilingual hi="WhatsApp पर भेजो" en="Send on WhatsApp" />
         </a>
+        {booking.status === 'closed' && (
+          <button type="button" className="secondary wide" onClick={reopen}>
+            <Bilingual hi="बुकिंग फिर से खोलो" en="Reopen booking" />
+          </button>
+        )}
       </footer>
     </div>
   );

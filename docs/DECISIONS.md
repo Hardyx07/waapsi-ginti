@@ -50,3 +50,8 @@
 - Same incident: one failed server call switched to browser recognition for the whole session (and desktop Chrome's recognition then returned nothing). Now, as SPEC says, only the next press uses the browser, then Deepgram is tried again; a browser "network" error shows a hint instead of the noise reply.
 - Gemini default is now gemini-3.5-flash-lite (human's choice; model ID checked against the models list, same answers as before, ~0.8-1.9 s).
 - Voice debug logging (30 Nov): every step from button press to reply prints a [voice] line in the browser console (web/src/voice/debug.js); the server logs audio size + transcript for each /api/stt call. Kept on: it costs nothing and helps judges/devs see the pipeline.
+- 30 Nov, multi-function voice (from the grilling session): add items ("dari bhi add karo, 20 gayi thi"), fix गया ("kursi 120 gayi thi"), "baaki sab aa gaya", "kursi kitni baaki", "phir se bolo", reopen, and home-screen voice booking. Every booking change is a new event type in the same append-only log (item, out), so "pichhla hatao" undoes them too; the item list is derived in tally.bookingItems().
+- 13 common tent-house items added to the catalogue (शामियाना, कनात, पंखा, कूलर …); anything else becomes a custom item (id c-<word>), always after a हाँ.
+- Unknown-item question gets a "+ <word> जोड़ो" button that just says "<word> bhi add karo".
+- "nayi booking …" inside a booking only redirects to the home screen (human's decision). Close/reopen update booking.status; they are not undoable by "pichhla hatao".
+- Home-screen booking: name = words before the first number/item; Gemini fallback (kind:'booking') when the rules find nothing; chatter like "haan bhai chalo" is never taken as a name.

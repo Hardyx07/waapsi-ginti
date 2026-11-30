@@ -13,6 +13,10 @@ function entries(events) {
   }
   const batches = new Map();
   for (const e of ordered) {
+    if (e.type === 'item' || e.type === 'out') {
+      batches.set(e.batch, { batch: e.batch, transcript: e.transcript, rows: [], change: e, undone: undone.has(e.batch) });
+      continue;
+    }
     if (e.type !== 'add') continue;
     if (!batches.has(e.batch)) batches.set(e.batch, { batch: e.batch, transcript: e.transcript, rows: [], undone: undone.has(e.batch) });
     batches.get(e.batch).rows.push({ ...e, fix: fixes.get(`${e.batch}|${e.itemId}`) });
@@ -34,6 +38,8 @@ export default function History({ events, limit = 6 }) {
         {list.map((b) => (
           <li key={b.batch} className={b.undone ? 'undone' : ''}>
             <span className="rows">
+              {b.change?.type === 'item' && <span className="change">+ {b.change.hi} बुकिंग में · {b.change.qty} गई</span>}
+              {b.change?.type === 'out' && <span className="change">गया बदला · {b.change.qty} {name(b.change.itemId)}</span>}
               {b.rows.map((r) => (
                 <span key={r.itemId}>
                   <Count old={r.qty} now={r.fix?.qty} suffix={` ${name(r.itemId)}`} />

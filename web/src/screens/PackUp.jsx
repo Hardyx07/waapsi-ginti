@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { appendEvents, closeBooking, dropQueued, getBooking, getEvents, queueAudio, queuedFor } from '../db.js';
+import { appendEvents, closeBooking, dropQueued, getBooking, getEvents, queueAudio, queuedFor, reopenBooking } from '../db.js';
 import { step, stepFromLlm } from '../engine.js';
-import { lastBatch, totals } from '../tally.js';
+import { effectiveBooking, lastBatch, totals } from '../tally.js';
 import { name, replies } from '../replies.js';
 import { parseWithAi, transcribe } from '../api.js';
 import { speak } from '../voice/tts.js';
@@ -46,8 +46,14 @@ function Questions({ pending, booking, events, say }) {
   // item / which-item: one button per booking item (which-item: items of the last entry)
   const lastItems = new Set(lastBatch(events).map((r) => r.itemId));
   const choices = pending.ask === 'which-item' ? booking.items.filter((i) => lastItems.has(i.id)) : booking.items;
+  const addable = pending.ask === 'item' && pending.word;
   return (
     <div className="questions">
+      {addable && (
+        <button type="button" className="add" onClick={() => say(`${pending.word} bhi add karo`)}>
+          <Bilingual hi={`+ ${pending.word} जोड़ो`} en="Add to booking" />
+        </button>
+      )}
       {choices.map((i) => (
         <button type="button" key={i.id} onClick={() => say(i.en)}><Bilingual hi={i.hi} en={i.en} /></button>
       ))}
@@ -59,6 +65,7 @@ function Questions({ pending, booking, events, say }) {
 export default function PackUp({ id, config, navigate }) {
   const live = useRef({ booking: null, events: [], pending: null });
   const busy = useRef(false);
+  const lastReply = useRef('');
   const [view, setView] = useState({ booking: null, events: [], pending: null });
   const [missingBooking, setMissingBooking] = useState(false);
   const [reply, setReply] = useState('');
@@ -84,6 +91,7 @@ export default function PackUp({ id, config, navigate }) {
       const events = await getEvents(id);
       publish({ booking, events, pending: null });
       const text = booking.status === 'closed' ? replies.isClosed() : replies.open(booking);
+      lastReply.current = text;
       setReply(text);
       speak(text);
     })();
@@ -97,7 +105,7 @@ export default function PackUp({ id, config, navigate }) {
     if (!text || !state.booking || busy.current) return;
     busy.current = true;
     try {
-      let res = step(state, text, source);
+      let res = step({ ...state, lastReply: lastReply.current }, text, source);
       if (res.unclear && config.llm && !state.pending) {
         setThinking(true);
         try {
@@ -117,6 +125,10 @@ export default function PackUp({ id, config, navigate }) {
         await closeBooking(booking.id);
         booking = { ...booking, status: 'closed' };
       }
+      if (res.reopen) {
+        await reopenBooking(booking.id);
+        booking = { ...booking, status: 'open' };
+      }
       publish({ booking, events, pending: res.pending });
       vlog('app understood', {
         said: text, source, intent: res.intent, understood: !res.unclear, viaAi: Boolean(res.viaAi),
@@ -127,6 +139,7 @@ export default function PackUp({ id, config, navigate }) {
       const changed = [...new Set(res.events.map((e) => e.itemId ?? lastItemOf(events, e.targetBatch)))].filter(Boolean);
       if (changed.length) setFlash((f) => Object.fromEntries([...Object.entries(f), ...changed.map((c) => [c, (f[c] || 0) + 1])]));
       if (res.intent === 'status') setShowMissing(true);
+      lastReply.current = res.reply;
       setReply(res.reply);
       setLast({ text, source, res });
       speak(res.reply);
@@ -143,8 +156,8 @@ export default function PackUp({ id, config, navigate }) {
     try {
       const rows = await queuedFor(id);
       setQueued(rows.length);
-      const booking = live.current.booking;
-      const hints = booking ? [...new Set(booking.items.flatMap((i) => [i.hi, i.en]))] : [];
+      const { booking, events: log } = live.current;
+      const hints = booking ? effectiveBooking(booking, log).items.flatMap((i) => [i.hi, i.en]) : [];
       for (const row of rows) {
         let text;
         try {
@@ -185,8 +198,11 @@ export default function PackUp({ id, config, navigate }) {
       </div>
     );
   }
-  const { booking, events, pending } = view;
-  if (!booking) return <div className="screen" />;
+  const { booking: stored, events, pending } = view;
+  if (!stored) return <div className="screen" />;
+  // Items added and गया counts fixed by voice come from the log.
+  const booking = effectiveBooking(stored, events);
+  const hints = booking.items.flatMap((i) => [i.hi, i.en]);
 
   const sums = totals(booking, events);
   const closed = booking.status === 'closed';
@@ -205,14 +221,20 @@ export default function PackUp({ id, config, navigate }) {
       <footer className="dock">
         <p className={`reply${thinking ? ' thinking' : ''}`} aria-live="polite">{thinking ? 'समझ रहा हूँ…' : reply}</p>
         <Questions pending={pending} booking={booking} events={events} say={(t) => handle(t, 'typed')} />
-        {closed ? (
-          <button type="button" className="primary wide" onClick={() => navigate(`/b/${booking.id}/summary`)}>
-            <Bilingual hi="समरी देखो" en="See summary" />
-          </button>
+        {closed && !pending ? (
+          <div className="closed-actions">
+            <button type="button" className="primary wide" onClick={() => navigate(`/b/${booking.id}/summary`)}>
+              <Bilingual hi="समरी देखो" en="See summary" />
+            </button>
+            <button type="button" className="secondary wide" onClick={() => handle('booking kholo', 'typed')}>
+              <Bilingual hi="फिर से खोलो" en="Reopen booking" />
+            </button>
+          </div>
         ) : (
           <Mic
             config={config}
-            booking={booking}
+            hints={hints}
+            hintsKey={`${booking.id}:${booking.items.length}`}
             onTranscript={handle}
             onNoise={() => { const t = replies.noise(); vlog('reply: noise (nothing saved)', { reply: t }); setReply(t); speak(t); }}
             onProvider={(provider, notice) => { setSttOverride(provider); setSttNotice(notice || ''); }}
@@ -236,6 +258,8 @@ function LastEntry({ last }) {
   else if (res.events.length) {
     parsed = res.events.map((e) => {
       if (e.type === 'undo') return 'हटाया (undo)';
+      if (e.type === 'item') return `+ ${e.hi} बुकिंग में (${e.qty} गई)`;
+      if (e.type === 'out') return `गया → ${e.qty} ${name(e.itemId)}`;
       if (e.type === 'correct') return `बदला → ${e.qty ?? ''} ${name(e.itemId)}${e.damaged != null ? `, ${e.damaged} टूटी` : ''}`;
       return `+${e.qty} ${name(e.itemId)}${e.damaged ? `, ${e.damaged} टूटी` : ''}`;
     }).join(' · ');

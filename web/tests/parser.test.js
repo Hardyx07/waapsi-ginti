@@ -52,3 +52,39 @@ test('AI result with nothing usable gives the noise reply', () => {
   assert.equal(res.unclear, true);
   assert.equal(res.reply, 'आवाज़ साफ़ नहीं आई, दोबारा बोलिए।');
 });
+
+import { parseNewBooking, stepNewBooking } from '../src/bookingVoice.js';
+
+test('voice booking: name and items in one sentence', () => {
+  const p = parseNewBooking('Verma ji ki shaadi, sau kursi, das table, pachaas plate');
+  assert.equal(p.name, 'Verma ji ki shaadi');
+  assert.deepEqual(p.items.map((i) => [i.id, i.out]), [['kursi', 100], ['table', 10], ['plate', 50]]);
+  const d = parseNewBooking('वर्मा जी की शादी सौ कुर्सी दस टेबल');
+  assert.equal(d.name, 'वर्मा जी की शादी');
+  assert.deepEqual(d.items.map((i) => [i.id, i.out]), [['kursi', 100], ['table', 10]]);
+});
+
+test('voice booking: "nayi booking" prefix and custom items', () => {
+  const p = parseNewBooking('nayi booking Mehta reception 50 kursi 5 tambu 2 generator');
+  assert.equal(p.name, 'Mehta reception');
+  assert.deepEqual(p.items.map((i) => [i.id, i.out, i.custom]), [['kursi', 50, false], ['c-tambu', 5, true], ['generator', 2, false]]);
+});
+
+test('voice booking: asks for the name, merges more items, creates only after haan', () => {
+  let s = {};
+  const say = (t) => { const r = stepNewBooking(s, t); s = { pending: r.pending, draft: r.draft }; return r; };
+  assert.equal(say('sau kursi das table').reply, 'बुकिंग का नाम क्या है?');
+  assert.equal(say('Verma ji ki shaadi').reply, 'Verma ji ki shaadi: 100 कुर्सी, 10 टेबल। बना दूँ?');
+  const more = say('aur 20 gadde');
+  assert.equal(more.create, null);
+  assert.equal(more.reply, 'Verma ji ki shaadi: 100 कुर्सी, 10 टेबल, 20 गद्दा। बना दूँ?');
+  const done = say('haan');
+  assert.deepEqual(done.create.items.map((i) => [i.id, i.out]), [['kursi', 100], ['table', 10], ['gadda', 20]]);
+});
+
+test('voice booking: nahi cancels, chatter asks again', () => {
+  let r = stepNewBooking({}, 'Sharma ji, 50 kursi');
+  r = stepNewBooking({ pending: r.pending, draft: r.draft }, 'nahi');
+  assert.equal(r.reply, 'ठीक है, नहीं बनाई।');
+  assert.equal(stepNewBooking({}, 'haan bhai chalo').unclear, true);
+});

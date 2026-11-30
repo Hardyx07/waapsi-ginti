@@ -23,6 +23,17 @@ export function makeBooking(name, counts) {
   };
 }
 
+// Booking from a voice draft: items may include custom ones.
+export const bookingFromDraft = (draft) => ({
+  id: newId(),
+  name: draft.name.trim(),
+  createdAt: Date.now(),
+  status: 'open',
+  items: draft.items.map(({ id, hi, en, out, custom }) => ({ id, hi, en, out, ...(custom && { custom: true }) })),
+});
+
+export const reopenBooking = (id) => db.bookings.update(id, { status: 'open', closedAt: null });
+
 export const seedBooking = () => ({
   ...makeBooking('शर्मा जी की शादी', { kursi: 100, table: 10, plate: 200, gadda: 10, gilaas: 50 }),
   id: 'sharma-ji',

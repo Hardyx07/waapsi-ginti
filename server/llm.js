@@ -72,7 +72,42 @@ export function validate(raw, items) {
   return { events, needs };
 }
 
-export async function parseWithGemini(transcript, items, env = process.env) {
+// Home screen: "Verma ji ki shaadi, sau kursi, das table" -> booking name + what went out.
+const BOOKING_PROMPT = `A tent-house owner is creating a booking by voice. The sentence gives the
+booking's name (usually a family or event, e.g. "Verma ji ki shaadi") and how many of each item
+went out. It may be Hindi (Devanagari or Roman), English or a mix, with Hindi number words
+(dedh=1.5, dhai=2.5, darjan=12, sau=100).
+
+Known items (use these ids when the thing matches):
+{ITEMS}
+
+Return {"name": "<booking name exactly as spoken, or empty>", "events": [{"itemId": "<id>", "qty": <whole number>}]}.
+For a thing that is not a known item, use its spoken word as itemId. Never invent numbers.
+
+Sentence: {TEXT}`;
+
+const BOOKING_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    name: { type: 'STRING' },
+    events: {
+      type: 'ARRAY',
+      items: { type: 'OBJECT', properties: { itemId: { type: 'STRING' }, qty: { type: 'INTEGER' } }, required: ['itemId', 'qty'] },
+    },
+  },
+  required: ['events'],
+};
+
+// Booking result: known ids kept, other words kept as custom items, whole counts only.
+export function validateBooking(raw, items) {
+  const ids = new Set(items.map((i) => i.id));
+  const events = (Array.isArray(raw?.events) ? raw.events : [])
+    .filter((e) => typeof e?.itemId === 'string' && e.itemId.trim() && whole(e.qty))
+    .map((e) => ({ itemId: e.itemId.trim().slice(0, 40), qty: e.qty, known: ids.has(e.itemId) }));
+  return { name: String(raw?.name || '').trim().slice(0, 80), events };
+}
+
+export async function parseWithGemini(transcript, items, env = process.env, kind = 'count') {
   const apiKey = key('GEMINI_API_KEY', env);
   if (!apiKey) {
     const err = new Error('key not set');
@@ -83,7 +118,8 @@ export async function parseWithGemini(transcript, items, env = process.env) {
     .filter((i) => typeof i?.id === 'string')
     .map((i) => ({ id: i.id.slice(0, 20), names: (Array.isArray(i.names) ? i.names : []).map(String).slice(0, 6) }));
   const list = clean.map((i) => `- ${i.id}: ${i.names.join(', ')}`).join('\n');
-  const prompt = PROMPT.replace('{ITEMS}', list).replace('{TEXT}', JSON.stringify(transcript));
+  const booking = kind === 'booking';
+  const prompt = (booking ? BOOKING_PROMPT : PROMPT).replace('{ITEMS}', list).replace('{TEXT}', JSON.stringify(transcript));
   const model = env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -94,7 +130,7 @@ export async function parseWithGemini(transcript, items, env = process.env) {
       generationConfig: {
         temperature: 0,
         responseMimeType: 'application/json',
-        responseSchema: SCHEMA,
+        responseSchema: booking ? BOOKING_SCHEMA : SCHEMA,
       },
     }),
     signal: AbortSignal.timeout(10000),
@@ -108,5 +144,5 @@ export async function parseWithGemini(transcript, items, env = process.env) {
   } catch {
     raw = {};
   }
-  return validate(raw, clean);
+  return booking ? validateBooking(raw, clean) : validate(raw, clean);
 }

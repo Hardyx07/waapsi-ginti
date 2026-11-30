@@ -35,6 +35,14 @@ export async function transcribe(audio, itemNames) {
   return String(body.transcript || '');
 }
 
+// Home screen AI fallback: { name, events: [{ itemId, qty, known }] }.
+export function parseBookingWithAi(transcript, catalog) {
+  const items = catalog.map((i) => ({ id: i.id, names: [i.hi, i.en] }));
+  return call('/api/parse', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ transcript, items, kind: 'booking' }),
+  }, 12000);
+}
+
 // AI fallback parser. Returns { events:[{itemId, qty, damaged}], needs }.
 export function parseWithAi(transcript, booking) {
   const items = booking.items.map((i) => ({ id: i.id, names: [i.hi, i.en] }));

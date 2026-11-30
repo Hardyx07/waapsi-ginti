@@ -66,7 +66,7 @@ await say('pandrah');
 check('kursi 93', await cell('kursi', 1), '93');
 await say('das shamiyana');
 check('ask item', await reply(), 'shamiyana इस बुकिंग में नहीं है। कौन सी चीज़?');
-check('item buttons', await page.locator('.questions button').count(), 6);
+check('item buttons (5 items + add + skip)', await page.locator('.questions button').count(), 7);
 await shot('03-question-buttons');
 await page.locator('.questions button', { hasText: 'छोड़ो' }).click();
 await page.waitForTimeout(300);
