@@ -55,3 +55,7 @@
 - Unknown-item question gets a "+ <word> जोड़ो" button that just says "<word> bhi add karo".
 - "nayi booking …" inside a booking only redirects to the home screen (human's decision). Close/reopen update booking.status; they are not undoable by "pichhla hatao".
 - Home-screen booking: name = words before the first number/item; Gemini fallback (kind:'booking') when the rules find nothing; chatter like "haan bhai chalo" is never taken as a name.
+- UI pass (UI UX Pro Max rules): light + dark themes from one token file (src/tokens.css); Auto follows the phone, toggle in every header (Auto → Light → Dark), saved in localStorage, applied before first paint. Light theme is built for sunlight: text ≥7:1, other text ≥4.5:1, borders/focus ≥3:1 — enforced by tests/contrast.test.js for both themes.
+- The skill's palette/font suggestions were generic (developer/SaaS, no Devanagari), so only its rules were used; fonts are Mukta (numbers, headings) + Noto Sans Devanagari (body), bundled via @fontsource so they work offline.
+- Emoji icons replaced by inline SVG (screens/icons.jsx); pressed states, visible focus rings, a pulsing listening ring, number "pop" on change — all off under prefers-reduced-motion. Missing rows: red + thick left edge + "बाकी" label (not colour alone).
+- Pack-up header: समरी became an icon button so long booking names don't get cut.

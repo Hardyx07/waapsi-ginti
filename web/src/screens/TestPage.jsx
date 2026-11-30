@@ -2,6 +2,7 @@
 import { useMemo } from 'react';
 import { runAll } from '../testrunner.js';
 import { Header } from './common.jsx';
+import Icon from './icons.jsx';
 
 export default function TestPage({ navigate }) {
   const results = useMemo(() => runAll(), []);
@@ -13,13 +14,13 @@ export default function TestPage({ navigate }) {
       <Header title="टेस्ट · Tests" sub="Parser + tally, in this browser, no keys" back="/" navigate={navigate} />
       <main className="content">
         <p className={`test-total ${all ? 'green' : 'red'}`} data-testid="test-total">
-          {all ? '✓' : '✗'} {passed} / {results.length} {all ? 'सब पास · all passing' : 'pass'}
+          <Icon name={all ? 'check' : 'x'} size={26} /> {passed} / {results.length} {all ? 'सब पास · all passing' : 'pass'}
         </p>
         <ol className="tests">
           {results.map((r) => (
             <li key={r.id} className={r.pass ? 'pass' : 'fail'}>
               <div className="test-head">
-                <b>{r.pass ? '✓' : '✗'} {r.id}</b> <span>{r.title}</span>
+                <b><Icon name={r.pass ? 'check' : 'x'} size={16} /> {r.id}</b> <span>{r.title}</span>
               </div>
               <table>
                 <tbody>
@@ -28,7 +29,7 @@ export default function TestPage({ navigate }) {
                       <td className="say">{c.say}</td>
                       <td>{c.label}</td>
                       <td>{c.expected}</td>
-                      <td>{c.pass ? '✓' : c.actual}</td>
+                      <td>{c.pass ? <Icon name="check" size={14} label="pass" /> : c.actual}</td>
                     </tr>
                   ))}
                 </tbody>

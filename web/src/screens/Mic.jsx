@@ -3,13 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { createSpeechInput } from '../voice/stt.js';
 import { stopSpeaking } from '../voice/tts.js';
 import { vlog } from '../voice/debug.js';
+import Icon from './icons.jsx';
 
-const MicIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-    <rect x="9" y="2.5" width="6" height="12" rx="3" />
-    <path d="M5 11a7 7 0 0 0 14 0M12 18v3.5" />
-  </svg>
-);
+const MicIcon = () => <Icon name="mic" size={44} />;
 
 // hints: words the speech engine should expect (item names). hintsKey: when to rebuild.
 export default function Mic({ config, hints = [], hintsKey = '', onTranscript, onNoise, onProvider, onOffline, placeholder }) {
@@ -126,7 +122,7 @@ export default function Mic({ config, hints = [], hintsKey = '', onTranscript, o
       <span className="mic-label">{hint || label}</span>
       <form className="typed" onSubmit={submit}>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder || 'या लिखो · or type: 20 kursi'} aria-label="Type an entry" autoComplete="off" />
-        <button type="submit" aria-label="Send">↵</button>
+        <button type="submit" aria-label="भेजो / Send"><Icon name="send" size={20} /></button>
       </form>
     </>
   );

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { addBooking, makeBooking } from '../db.js';
-import { CATALOG } from '../parser/items.js';
+import { CATALOG, COMMON_IDS } from '../parser/items.js';
+import Icon from './icons.jsx';
 import { Bilingual, Header } from './common.jsx';
 
 const STEPS = [10, 1];
@@ -9,6 +10,8 @@ export default function NewBooking({ navigate }) {
   const [name, setName] = useState('');
   const [counts, setCounts] = useState(Object.fromEntries(CATALOG.map((c) => [c.id, 0])));
   const [error, setError] = useState('');
+  const [all, setAll] = useState(false);
+  const shown = all ? CATALOG : CATALOG.filter((c) => COMMON_IDS.includes(c.id) || counts[c.id] > 0);
 
   const set = (id, value) => setCounts((c) => ({ ...c, [id]: Math.max(0, Math.min(99999, Math.round(value) || 0)) }));
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -32,7 +35,7 @@ export default function NewBooking({ navigate }) {
         </label>
         <p className="muted">कितना सामान गया? · How many went out?</p>
         <ul className="steppers">
-          {CATALOG.map((c) => (
+          {shown.map((c) => (
             <li key={c.id}>
               <Bilingual hi={c.hi} en={c.en} />
               <div className="stepper">
@@ -50,7 +53,12 @@ export default function NewBooking({ navigate }) {
             </li>
           ))}
         </ul>
-        {error && <p className="red">{error}</p>}
+        {!all && (
+          <button type="button" className="secondary wide" onClick={() => setAll(true)}>
+            <Icon name="plus" size={18} /><Bilingual hi="और सामान (शामियाना, पंखा, कूलर…)" en="More items" />
+          </button>
+        )}
+        {error && <p className="red" role="alert">{error}</p>}
         <button type="submit" className="primary wide">
           <Bilingual hi={`बुकिंग बनाओ (${total})`} en="Create booking" />
         </button>

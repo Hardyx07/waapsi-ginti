@@ -10,6 +10,7 @@ import { Bilingual, Header, StatusBar } from './common.jsx';
 import Grid from './Grid.jsx';
 import History from './History.jsx';
 import Mic from './Mic.jsx';
+import Icon from './icons.jsx';
 
 const QTY_CHOICES = [5, 10, 20, 50];
 
@@ -210,7 +211,7 @@ export default function PackUp({ id, config, navigate }) {
   return (
     <div className="screen packup">
       <Header title={booking.name} sub={booking.nameEn || 'गिनती · Pack-up count'} back="/" navigate={navigate}>
-        <button type="button" className="small" onClick={() => navigate(`/b/${booking.id}/summary`)}>समरी</button>
+        <button type="button" className="icon-btn" aria-label="समरी / Summary" title="समरी / Summary" onClick={() => navigate(`/b/${booking.id}/summary`)}><Icon name="list" size={22} /></button>
       </Header>
       <StatusBar config={config} sttOverride={sttOverride} notice={sttNotice} queued={queued} />
       <main className="content">
@@ -266,7 +267,7 @@ function LastEntry({ last }) {
   } else parsed = res.intent === 'status' ? 'हिसाब (status)' : '—';
   return (
     <div className="last">
-      <small>{source === 'voice' ? '🎙' : '⌨'} आखिरी बात · Last entry{res.viaAi ? ' · AI' : ''}</small>
+      <small><Icon name={source === 'voice' ? 'mic' : 'keyboard'} size={14} /> आखिरी बात · Last entry{res.viaAi ? ' · AI' : ''}</small>
       <p className="said">“{text}”</p>
       <p className="parsed">{parsed}</p>
     </div>
