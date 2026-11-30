@@ -13,20 +13,23 @@ export function runCase(testCase) {
   const booking = { ...TEST_BOOKING };
   let events = seedEvents(testCase.seed);
   let pending = null;
+  let lastReply = '';
   const checks = [];
 
   for (const expect of testCase.steps) {
-    const res = step({ booking, events, pending }, expect.say);
+    const res = step({ booking, events, pending, lastReply }, expect.say);
     events = [...events, ...res.events];
     pending = res.pending;
     if (res.close) booking.status = 'closed';
+    if (res.reopen) booking.status = 'open';
+    lastReply = res.reply;
     const sums = totals(booking, events);
     const check = (label, expected, actual) => checks.push({
       say: expect.say, label, expected: show(expected), actual: show(actual), pass: show(expected) === show(actual),
     });
 
-    for (const field of ['aaya', 'toota']) {
-      for (const [id, n] of Object.entries(expect[field] || {})) check(`${id} ${field}`, n, sums[id][field]);
+    for (const field of ['aaya', 'toota', 'gaya']) {
+      for (const [id, n] of Object.entries(expect[field] || {})) check(`${id} ${field}`, n, sums[id]?.[field] ?? null);
     }
     if ('reply' in expect) check('reply', expect.reply, res.reply);
     if ('saved' in expect) check('rows saved', expect.saved, res.events.length);

@@ -6,11 +6,13 @@
 //   state  = { booking, events, pending }
 //   events = new log rows to append (the log is never edited)
 import { parse } from './parser/parse.js';
-import { lastBatch, summaryCounts, totals } from './tally.js';
+import { effectiveBooking, lastBatch, lastChange, summaryCounts, totals } from './tally.js';
 import { replies } from './replies.js';
+import { catalogItem, customItemId, findItem } from './parser/items.js';
+import { fold } from './parser/normalize.js';
 
 const out = (reply, extra = {}) => ({
-  events: [], pending: null, reply, intent: 'none', close: false, unclear: false, ...extra,
+  events: [], pending: null, reply, intent: 'none', close: false, reopen: false, unclear: false, ...extra,
 });
 
 // Stamps new rows as one batch at the end of the log.
@@ -72,11 +74,63 @@ function saveCorrection(state, change, { transcript, source, confirmed = false }
 }
 
 function undo(state, transcript, source) {
-  const rows = lastBatch(state.events);
-  if (!rows.length) return out(replies.nothingToUndo(), { intent: 'undo' });
-  const events = stamp(state, [{ type: 'undo', targetBatch: rows[0].batch }], transcript, source);
-  const sums = totals(state.booking, [...state.events, ...events]);
+  const change = lastChange(state.events);
+  if (!change) return out(replies.nothingToUndo(), { intent: 'undo' });
+  const rows = change.kind === 'add' ? lastBatch(state.events) : change.rows;
+  const events = stamp(state, [{ type: 'undo', targetBatch: change.batch }], transcript, source);
+  const after = [...state.events, ...events];
+  const sums = totals(state.booking, after);
+  if (change.kind === 'item') return out(replies.itemRemoved(rows[0]), { events, intent: 'undo' });
+  if (change.kind === 'out') return out(replies.outReverted(rows[0].itemId, sums), { events, intent: 'undo' });
   return out(replies.undo(rows, sums), { events, intent: 'undo' });
+}
+
+// ---- changes to the booking itself (always confirmed first) ----
+
+// A new item for this booking: known catalogue item or a custom one.
+function proposeItem(state, { itemId, word, qty }, intent = 'add-item') {
+  const known = itemId ? catalogItem(itemId) : null;
+  const item = known
+    ? { itemId, hi: known.hi, en: known.en, custom: Boolean(itemId.startsWith('c-')) }
+    : { itemId: customItemId(word), hi: word, en: word, custom: true };
+  if (state.booking.items.some((i) => i.id === item.itemId || fold(i.hi) === fold(item.hi))) {
+    return out(replies.itemExists(item.hi), { intent });
+  }
+  if (qty === null || qty === undefined) {
+    return out(replies.askItemOut(item.hi), { pending: { ask: 'qty', op: 'item', item, itemId: item.itemId }, intent });
+  }
+  const pending = { ask: 'confirm', op: 'item', item: { ...item, qty }, events: [] };
+  return out(replies.itemAsk(item.hi, qty), { pending, intent });
+}
+
+function saveItem(state, item, { transcript, source }) {
+  const events = stamp(state, [{ type: 'item', itemId: item.itemId, qty: item.qty, hi: item.hi, en: item.en, custom: item.custom }], transcript, source);
+  return out(replies.itemAdded(item.hi, item.qty), { events, intent: 'add-item' });
+}
+
+function proposeOut(state, { itemId, qty }) {
+  if (!state.booking.items.some((i) => i.id === itemId)) return out(replies.notInBookingAdd(catalogItem(itemId)?.hi || itemId), { intent: 'set-out' });
+  const t = totals(state.booking, state.events)[itemId];
+  if (t.gaya === qty) return out(replies.outSame(itemId, qty), { intent: 'set-out' });
+  const pending = { ask: 'confirm', op: 'out', change: { itemId, qty }, events: [] };
+  return out(replies.outAsk(itemId, t.gaya, qty, t.aaya), { pending, intent: 'set-out' });
+}
+
+function saveOut(state, { itemId, qty }, { transcript, source }) {
+  const events = stamp(state, [{ type: 'out', itemId, qty }], transcript, source);
+  const sums = totals(state.booking, [...state.events, ...events]);
+  return out(replies.outSet(itemId, qty, sums), { events, intent: 'set-out' });
+}
+
+// "baaki sab aa gaya": one entry with everything still out (or one item's rest).
+function proposeAllBack(state, itemId) {
+  const sums = totals(state.booking, state.events);
+  const rows = state.booking.items
+    .filter((i) => (!itemId || i.id === itemId) && sums[i.id].baaki > 0)
+    .map((i) => ({ type: 'add', itemId: i.id, qty: sums[i.id].baaki, damaged: 0 }));
+  if (!rows.length) return out(replies.nothingLeft(itemId), { intent: 'all-back' });
+  const pending = { ask: 'confirm', reason: 'all', op: 'add', events: rows };
+  return out(replies.allBackAsk(rows), { pending, intent: 'all-back' });
 }
 
 // Asks the question that goes with a `needs`.
@@ -90,6 +144,8 @@ function ask(needs, intent) {
 // "No" to a question: the reply says what was not done.
 function declined(pending) {
   if (pending?.op === 'close') return out(replies.keepOpen(), { intent: 'no' });
+  if (pending?.op === 'reopen') return out(replies.staysClosed(), { intent: 'no' });
+  if (pending?.op === 'out') return out(replies.notChanged(), { intent: 'no' });
   if (pending?.op === 'correct' || pending?.ask === 'which-item') return out(replies.notChanged(), { intent: 'no' });
   return out(replies.cancel(), { intent: 'no' });
 }
@@ -100,11 +156,15 @@ function answer(state, parsed, meta) {
   if (parsed.intent === 'yes') {
     if (pending.ask !== 'confirm') return out(replies.noise(), { pending, unclear: true });
     if (pending.op === 'close') return out(replies.closed(), { intent: 'close', close: true });
+    if (pending.op === 'reopen') return out(replies.reopened(), { intent: 'reopen', reopen: true });
+    if (pending.op === 'item') return saveItem(state, pending.item, meta);
+    if (pending.op === 'out') return saveOut(state, pending.change, meta);
     if (pending.op === 'correct') return saveCorrection(state, pending.events[0], { ...meta, confirmed: true });
     return saveAdd(state, pending.events, { ...meta, confirmed: true });
   }
   if (parsed.intent === 'answer-qty') {
     if (!Number.isInteger(parsed.qty) || parsed.qty <= 0) return ask(pending, 'add');
+    if (pending.op === 'item') return proposeItem(state, { ...pending.item, word: pending.item.hi, qty: parsed.qty });
     const row = { type: 'add', itemId: pending.itemId, qty: parsed.qty, damaged: pending.damaged || 0 };
     return saveAdd(state, [...(pending.others || []), row], meta);
   }
@@ -121,14 +181,32 @@ function answer(state, parsed, meta) {
   return saveAdd(state, [...(pending.others || []), row], meta);
 }
 
-export function step(state, transcript, source = 'typed') {
-  if (state.booking.status === 'closed') return out(replies.isClosed());
+export function step(state0, transcript, source = 'typed') {
+  // Items added and गया counts fixed by voice live in the log.
+  const state = { ...state0, booking: effectiveBooking(state0.booking, state0.events) };
   const parsed = parse(transcript, {
     items: state.booking.items.map((i) => i.id),
     pending: state.pending,
     lastItems: lastBatch(state.events).map((r) => r.itemId),
   });
   const meta = { transcript, source };
+  const closed = state.booking.status === 'closed';
+
+  if (parsed.intent === 'repeat') return out(state.lastReply || replies.noise(), { intent: 'repeat', pending: state.pending });
+  if (parsed.intent === 'reopen') {
+    if (!closed) return out(replies.alreadyOpen(), { intent: 'reopen', pending: state.pending });
+    return out(replies.reopenAsk(), { pending: { ask: 'confirm', op: 'reopen', events: [] }, intent: 'reopen' });
+  }
+  if (closed && !(state.pending?.op === 'reopen') && !['status', 'status-one'].includes(parsed.intent)) return out(replies.isClosed());
+  if (parsed.intent === 'new-booking') return out(replies.newBookingHome(), { intent: 'new-booking', pending: state.pending });
+  if (parsed.intent === 'status-one') {
+    const sums = totals(state.booking, state.events);
+    if (!sums[parsed.itemId]) return out(replies.notInBookingAdd(catalogItem(parsed.itemId)?.hi || parsed.itemId), { intent: 'status' });
+    return out(replies.statusOne(parsed.itemId, sums), { intent: 'status', pending: state.pending });
+  }
+  if (parsed.intent === 'all-back') return proposeAllBack(state, parsed.itemId);
+  if (parsed.intent === 'add-item') return proposeItem(state, parsed);
+  if (parsed.intent === 'set-out') return proposeOut(state, parsed);
 
   if (parsed.unclear) return out(replies.noise(), { pending: state.pending, unclear: true });
   if (['yes', 'no', 'answer-qty', 'answer-item'].includes(parsed.intent)) {
@@ -170,7 +248,8 @@ export function step(state, transcript, source = 'typed') {
 
 // The AI fallback's answer goes through the same guards. Anything with more
 // than one item is read back and needs a "haan" first.
-export function stepFromLlm(state, transcript, llm, source = 'voice') {
+export function stepFromLlm(state0, transcript, llm, source = 'voice') {
+  const state = { ...state0, booking: effectiveBooking(state0.booking, state0.events) };
   const ids = state.booking.items.map((i) => i.id);
   const whole = (n) => Number.isInteger(n) && n > 0;
   const rows = (llm?.events || [])

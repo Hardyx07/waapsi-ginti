@@ -80,6 +80,68 @@ export const CASES = [
     { say: '60', aaya: { kursi: 60 } },
     { say: 'saat kursi', needs: null, aaya: { kursi: 67 } },
   ] },
+  // ---- changes to the booking itself (voice, always confirmed) ----
+  { id: 'Y1', title: 'Add an item to the booking, then undo it', steps: [
+    { say: 'dari bhi add karo, 20 gayi thi', needs: { ask: 'confirm', op: 'item' }, reply: 'दरी, 20 गई थीं। बुकिंग में जोड़ूँ?', saved: 0 },
+    { say: 'haan', gaya: { dari: 20 }, reply: 'दरी जोड़ दी। 20 गई थीं।' },
+    { say: 'paanch dari', aaya: { dari: 5 } },
+    { say: 'pichhla hatao', aaya: { dari: 0 }, gaya: { dari: 20 } },
+    { say: 'pichhla hatao', gaya: { dari: null }, reply: 'दरी बुकिंग से हटा दी।' },
+  ] },
+  { id: 'Y2', title: 'Custom item, number asked separately', steps: [
+    { say: 'tambu bhi add karo', needs: { ask: 'qty', op: 'item' }, reply: 'tambu कितनी गई थीं?' },
+    { say: 'teen', needs: { ask: 'confirm', op: 'item' } },
+    { say: 'haan', gaya: { 'c-tambu': 3 } },
+    { say: 'do tambu', aaya: { 'c-tambu': 2 } },
+  ] },
+  { id: 'Y3', title: 'Item already in the booking', steps: [
+    { say: 'kursi bhi add karo, 20 gayi thi', reply: 'कुर्सी पहले से बुकिंग में है।', saved: 0 },
+  ] },
+  { id: 'Y4', title: 'Unknown item asked, then added by voice', steps: [
+    { say: 'das shamiyana', needs: { ask: 'item', word: 'shamiyana' } },
+    { say: 'shamiyana bhi add karo, 12 gaye the', needs: { ask: 'confirm', op: 'item' } },
+    { say: 'haan', gaya: { shamiyana: 12 } },
+  ] },
+  { id: 'Z1', title: 'Fix what went out', seed: [add('kursi', 90)], steps: [
+    { say: 'kursi 120 gayi thi', needs: { ask: 'confirm', op: 'out' }, reply: 'कुर्सी 100 की जगह 120 गई थीं? सही है?', saved: 0 },
+    { say: 'haan', gaya: { kursi: 120 }, reply: 'बदल दिया। कुर्सी 120 गई थीं, 30 बाकी।' },
+    { say: 'pichhla hatao', gaya: { kursi: 100 }, aaya: { kursi: 90 } },
+  ] },
+  { id: 'Z2', title: 'Fix went-out below what came back warns', seed: [add('table', 8)], steps: [
+    { say: 'table 5 gaye the', reply: 'टेबल 10 की जगह 5 गई थीं? पर 8 पहले ही आ चुकी हैं। सही है?' },
+    { say: 'nahi', gaya: { table: 10 }, reply: 'ठीक है, नहीं बदला।' },
+  ] },
+  { id: 'Z3', title: '"20 kursi aa gayi" is still a return, not a went-out fix', steps: [
+    { say: 'bees kursi aa gayi thi', aaya: { kursi: 20 }, gaya: { kursi: 100 } },
+  ] },
+  { id: 'AB1', title: 'Baaki sab aa gaya', seed: NEARLY_DONE, steps: [
+    { say: 'baaki sab aa gaya', needs: { ask: 'confirm' }, reply: '2 कुर्सी, 2 गद्दा — सब आ गया? जोड़ूँ?', saved: 0 },
+    { say: 'haan', aaya: { kursi: 100, gadda: 10 } },
+    { say: 'kya reh gaya', reply: 'कुर्सी: 100 में से 100 आई, 1 टूटी। बाकी सब पूरा।' },
+  ] },
+  { id: 'AB2', title: 'Baaki sab kursi aa gayi (one item)', seed: NEARLY_DONE, steps: [
+    { say: 'baaki sab kursi aa gayi', reply: '2 कुर्सी — सब आ गया? जोड़ूँ?' },
+    { say: 'हाँ', aaya: { kursi: 100, gadda: 8 } },
+  ] },
+  { id: 'Q1', title: 'Ask about one item', seed: NEARLY_DONE, steps: [
+    { say: 'kursi kitni baaki?', reply: 'कुर्सी: 100 में से 98 आई, 1 टूटी, 2 बाकी।' },
+    { say: 'गद्दे कितने बाकी', reply: 'गद्दा: 10 में से 8 आई, 2 बाकी।' },
+  ] },
+  { id: 'R1', title: 'Phir se bolo repeats the last reply', steps: [
+    { say: 'das table', reply: '10 टेबल जोड़े। टेबल अब तक 10।' },
+    { say: 'phir se bolo', reply: '10 टेबल जोड़े। टेबल अब तक 10।', saved: 0 },
+  ] },
+  { id: 'R2', title: 'Close, then reopen', seed: NEARLY_DONE, steps: [
+    { say: 'booking band karo' },
+    { say: 'haan', closed: true },
+    { say: 'das kursi', reply: 'यह बुकिंग बंद है।', saved: 0 },
+    { say: 'booking kholo', needs: { ask: 'confirm', op: 'reopen' } },
+    { say: 'haan', closed: false, reply: 'बुकिंग फिर खुल गई। गिनती चालू।' },
+    { say: 'do kursi', aaya: { kursi: 100 } },
+  ] },
+  { id: 'R3', title: 'New booking inside a booking goes to the home screen', steps: [
+    { say: 'nayi booking verma ji', reply: 'नई बुकिंग होम स्क्रीन से बनाओ। पीछे जाकर माइक दबाओ।', saved: 0 },
+  ] },
   { id: 'V', title: 'English words written in Devanagari (Deepgram hi)', steps: [
     { say: 'twenty चेयर्स एंड ten टेबल्स', aaya: { kursi: 20, table: 10 } },
     { say: 'वन ब्रोकन', needs: { ask: 'which-item' }, saved: 0 },

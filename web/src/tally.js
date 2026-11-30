@@ -1,4 +1,37 @@
 // The only place totals are computed. Input is the append-only event log.
+import { registerCustomItem } from './parser/items.js';
+
+const undoneBatches = (events) => new Set(events.filter((e) => e.type === 'undo').map((e) => e.targetBatch));
+const bySeq = (events) => [...events].sort((a, b) => a.seq - b.seq);
+
+// The booking's item list as the log says it is now: items added by voice
+// ("dari bhi add karo") and गया counts fixed by voice ("kursi 120 gayi thi").
+// Safe to call on a booking that already went through it.
+export function bookingItems(booking, events = []) {
+  const undone = undoneBatches(events);
+  const items = booking.items.map((i) => ({ ...i }));
+  for (const e of bySeq(events)) {
+    if (undone.has(e.batch)) continue;
+    if (e.type === 'item') {
+      if (e.custom) registerCustomItem(e.itemId, e.hi, e.en);
+      if (!items.some((i) => i.id === e.itemId)) items.push({ id: e.itemId, hi: e.hi, en: e.en, out: e.qty, custom: Boolean(e.custom) });
+    } else if (e.type === 'out') {
+      const item = items.find((i) => i.id === e.itemId);
+      if (item) item.out = e.qty;
+    }
+  }
+  return items;
+}
+
+export const effectiveBooking = (booking, events) => ({ ...booking, items: bookingItems(booking, events) });
+
+// Latest change that "pichhla hatao" can undo: an add batch, an added item or a fixed गया.
+export function lastChange(events) {
+  const undone = undoneBatches(events);
+  const last = bySeq(events).findLast((e) => ['add', 'item', 'out'].includes(e.type) && !undone.has(e.batch));
+  if (!last) return null;
+  return { batch: last.batch, kind: last.type, rows: events.filter((e) => e.batch === last.batch) };
+}
 
 // Active add rows after applying undo and correct events.
 export function activeRows(events) {
@@ -28,7 +61,7 @@ export function changedBatches(events) {
 // { itemId: { gaya, aaya, toota, baaki } } for every item in the booking.
 export function totals(booking, events) {
   const sums = Object.fromEntries(
-    booking.items.map((i) => [i.id, { gaya: i.out, aaya: 0, toota: 0, baaki: i.out }]),
+    bookingItems(booking, events).map((i) => [i.id, { gaya: i.out, aaya: 0, toota: 0, baaki: i.out }]),
   );
   for (const row of activeRows(events)) {
     const t = sums[row.itemId];

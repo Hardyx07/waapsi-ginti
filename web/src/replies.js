@@ -52,5 +52,29 @@ export const replies = {
   cancel: () => 'ठीक है, नहीं जोड़ा।',
   keepOpen: () => 'ठीक है, बुकिंग चालू है।',
   notChanged: () => 'ठीक है, नहीं बदला।',
+  // changes to the booking itself
+  itemAsk: (hi, n) => `${hi}, ${n} गई थीं। बुकिंग में जोड़ूँ?`,
+  askItemOut: (hi) => `${hi} कितनी गई थीं?`,
+  itemAdded: (hi, n) => `${hi} जोड़ दी। ${n} गई थीं।`,
+  itemExists: (hi) => `${hi} पहले से बुकिंग में है।`,
+  itemRemoved: (row) => `${row.hi || name(row.itemId)} बुकिंग से हटा दी।`,
+  notInBookingAdd: (hi) => `${hi} इस बुकिंग में नहीं है। जोड़ना हो तो बोलो: "${hi} भी ऐड करो"।`,
+  outAsk: (itemId, old, n, aaya) => `${name(itemId)} ${old} की जगह ${n} गई थीं?${n < aaya ? ` पर ${aaya} पहले ही आ चुकी हैं।` : ''} सही है?`,
+  outSet: (itemId, n, sums) => `बदल दिया। ${name(itemId)} ${n} गई थीं, ${Math.max(0, sums[itemId].baaki)} बाकी।`,
+  outSame: (itemId, n) => `${name(itemId)} पहले से ${n} ही लिखी हैं।`,
+  outReverted: (itemId, sums) => `पिछली एंट्री हटा दी। ${name(itemId)} ${sums[itemId].gaya} गई थीं।`,
+  allBackAsk: (rows) => `${listRows(rows)} — सब आ गया? जोड़ूँ?`,
+  nothingLeft: (itemId) => (itemId ? `${name(itemId)} में कुछ बाकी नहीं है।` : 'कुछ बाकी नहीं है, सब पूरा है।'),
+  statusOne: (itemId, sums) => {
+    const { gaya, aaya, toota, baaki } = sums[itemId];
+    const broken = toota > 0 ? `, ${toota} टूटी` : '';
+    const left = baaki > 0 ? `, ${baaki} बाकी` : baaki < 0 ? `, ${-baaki} ज़्यादा` : ', पूरी आ गई';
+    return `${name(itemId)}: ${gaya} में से ${aaya} आई${broken}${left}।`;
+  },
+  reopenAsk: () => 'बुकिंग फिर से खोलूँ?',
+  reopened: () => 'बुकिंग फिर खुल गई। गिनती चालू।',
+  alreadyOpen: () => 'बुकिंग पहले से खुली है।',
+  staysClosed: () => 'ठीक है, बुकिंग बंद ही है।',
+  newBookingHome: () => 'नई बुकिंग होम स्क्रीन से बनाओ। पीछे जाकर माइक दबाओ।',
   offline: () => 'नेट नहीं है, एंट्री सेव है, बाद में जुड़ेगी।',
 };

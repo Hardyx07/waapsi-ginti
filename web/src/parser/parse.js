@@ -8,6 +8,12 @@ import { isMultiplier, readNumber, soundAlike } from './numbers.js';
 const UNDO = /\b(hatao|undo|cancel)\b/;
 const STATUS = /\bkya (kya )?(reh|bacha|baaki)\b|\bkitna (kya )?(baaki|bacha|reh)\b|\breh gaya\b|\bstatus\b|\bbaaki kya\b/;
 const CLOSE = /\bbooking (ko )?band\b|\bband (kar|karo)\b|\bkhatam\b|\bclose\b/;
+const REPEAT = /\bphir se bolo\b|\bdobara bolo\b|\bphir bolo\b|\brepeat\b|\bkya bola\b|^dobara$|^phir se$/;
+const REOPEN = /\bkholo\b|\breopen\b|\bopen karo\b/;
+const NEW_BOOKING = /\b(nayi|new) booking\b|\bbooking banao\b/;
+const ALL_BACK = /\bbaaki sab\b|\bsab (kuch )?(aa|aaye|wapas)\b/;
+const WENT_OUT = /\b(gaya|bheja|went)\b.*\b(tha|the)\b|\bwent out\b/;
+const CAME_BACK = /\b(aa|aaye|wapas|back)\b/;
 
 const result = (intent, extra = {}) => ({ intent, events: [], needs: null, unclear: false, ...extra });
 const unclear = () => result('none', { unclear: true });
@@ -43,18 +49,18 @@ function classify(words, { bareDo = false } = {}) {
 // Pairs numbers with items and attaches damage counts.
 function pair(tokens) {
   const entries = []; // { itemId|null, qty|null, damaged, word }
-  let cur = { itemId: null, qty: null, word: null, alt: null };
+  let cur = { itemId: null, qty: null, word: null, alt: null, spoken: null };
   let orphanDamage = 0;
   let bad = false;
   let loose = false;
 
-  const reset = () => { cur = { itemId: null, qty: null, word: null, alt: null }; };
+  const reset = () => { cur = { itemId: null, qty: null, word: null, alt: null, spoken: null }; };
   const emit = () => {
-    entries.push({ itemId: cur.itemId, qty: cur.qty, damaged: 0, word: null, alt: cur.alt });
+    entries.push({ itemId: cur.itemId, qty: cur.qty, damaged: 0, word: null, alt: cur.alt, spoken: cur.spoken });
     reset();
   };
   const flush = () => {
-    if (cur.itemId) entries.push({ itemId: cur.itemId, qty: null, damaged: 0, word: null });
+    if (cur.itemId) entries.push({ itemId: cur.itemId, qty: null, damaged: 0, word: null, spoken: cur.spoken });
     else if (cur.qty !== null && cur.word) entries.push({ itemId: null, qty: cur.qty, damaged: 0, word: cur.word });
     else if (cur.qty !== null) loose = true;
     reset();
@@ -90,6 +96,7 @@ function pair(tokens) {
     } else if (t.kind === 'item') {
       if (cur.itemId) flush();
       cur.itemId = t.id;
+      cur.spoken = t.word;
       if (cur.qty !== null) emit();
     } else if (t.kind === 'sep') {
       // "paanch aur kursi" means five more chairs: keep the number.
@@ -150,14 +157,52 @@ export function parse(transcript, ctx = {}) {
     const correction = parseCorrection(spoken, ctx);
     if (correction) return correction;
   }
-  if (STATUS.test(text)) return result('status');
+  const tokens = classify(words);
+  const itemTokens = tokens.filter((t) => t.kind === 'item');
+  const numbers = tokens.filter((t) => t.kind === 'num');
+  const unknown = tokens.filter((t) => t.kind === 'word').map((t) => t.word).join(' ');
+
+  if (STATUS.test(text)) {
+    const ids = [...new Set(itemTokens.map((t) => t.id))];
+    return ids.length === 1 ? result('status-one', { itemId: ids[0] }) : result('status');
+  }
+  if (REPEAT.test(text)) return result('repeat');
+  if (REOPEN.test(text)) return result('reopen');
   if (CLOSE.test(text)) return result('close');
+  if (NEW_BOOKING.test(text)) return result('new-booking');
   if (ctx.pending) {
     const answer = parseAnswer(spoken, ctx.pending);
     if (answer) return answer;
   }
 
-  const { entries, orphanDamage, bad, loose } = pair(classify(words));
+  // "baaki sab aa gaya" / "baaki sab kursi aa gayi": everything still out came back.
+  if (ALL_BACK.test(text) && !numbers.length) {
+    const ids = [...new Set(itemTokens.map((t) => t.id))];
+    if (ids.length <= 1) return result('all-back', { itemId: ids[0] ?? null });
+  }
+
+  // "dari bhi add karo, 20 gayi thi": a new item for this booking.
+  const wentOut = WENT_OUT.test(text) && !CAME_BACK.test(text);
+  const asksToAdd = spoken.some((w) => ['add', 'jodo', 'likho'].includes(w)) || wentOut;
+  if ((spoken.includes('bhi') && asksToAdd) || /\bbooking mein\b.*\b(add|jodo)\b/.test(text)) {
+    let what = null;
+    if (itemTokens.length === 1) what = { itemId: itemTokens[0].id, word: itemTokens[0].word };
+    else if (!itemTokens.length && unknown) what = { itemId: null, word: unknown };
+    if (what && numbers.length <= 1) {
+      const qty = numbers[0]?.value ?? null;
+      if (qty !== null && (!Number.isInteger(qty) || qty <= 0)) return unclear();
+      return result('add-item', { ...what, qty });
+    }
+  }
+
+  // "kursi 120 gayi thi": what went out was different.
+  if (wentOut && itemTokens.length === 1 && numbers.length === 1) {
+    const qty = numbers[0].value;
+    if (!Number.isInteger(qty) || qty < 0) return unclear();
+    return result('set-out', { itemId: itemTokens[0].id, qty });
+  }
+
+  const { entries, orphanDamage, bad, loose } = pair(tokens);
   if (bad || loose) return unclear();
   if (!entries.length) {
     if (!orphanDamage) return unclear();
@@ -170,8 +215,8 @@ export function parse(transcript, ctx = {}) {
   const problems = [];
   for (const e of entries) {
     if (!e.itemId || !inBooking(e.itemId)) {
-      const word = e.word || catalogItem(e.itemId)?.hi;
-      problems.push({ ask: 'item', word, qty: e.qty, damaged: e.damaged });
+      const word = e.word || e.spoken || catalogItem(e.itemId)?.hi;
+      problems.push({ ask: 'item', word, qty: e.qty, damaged: e.damaged, knownId: e.itemId || null });
     } else if (e.qty === null || !Number.isInteger(e.qty) || e.qty <= 0) {
       problems.push({ ask: 'qty', itemId: e.itemId, damaged: e.damaged });
     } else if (e.alt != null) {

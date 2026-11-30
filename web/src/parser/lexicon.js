@@ -53,6 +53,15 @@ const GROUPS = {
   wala: 'वाला वाली वाले wali wale',
   abhi: 'अभी',
   ke: 'के का की ka ki',
+  phir: 'फिर fir fhir',
+  dobara: 'दोबारा dubara dobaara',
+  bolo: 'बोलो bol boliye बोलिए',
+  kholo: 'खोलो खोल khol kholdo kholiye',
+  nayi: 'नई नयी नया naya naye new',
+  sab: 'सब sabhi सभी saara sara सारा सारे saare',
+  aa: 'आ',
+  bheja: 'भेजा भेजे भेजी bheje bheji',
+  add: 'ऐड एड',
 };
 
 const CANON = new Map(
@@ -76,4 +85,5 @@ export const FILLERS = new Set([
   'accha', 'theek', 'ok', 'okay', 'bas', 'ho', 'gaya', 'kar', 'karo', 'ke', 'bhi', 'toh', 'hue',
   'wala', 'abhi', 'total', 'piece', 'pieces', 'pis', 'nag', 'came', 'back', 'added', 'add', 'was',
   'it', 'is', 'are', 'of', 'them', 'pichhla', 'pichli', 'more', 'hi', 'diya', 'diye', 'lo', 'le',
+  'aa', 'bheja', 'sab', 'went', 'out',
 ]);
