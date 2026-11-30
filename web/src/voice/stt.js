@@ -4,6 +4,7 @@
 // shows a small notice.
 import { transcribe } from '../api.js';
 import { canRecord, createRecorder, SILENCE_RMS } from './recorder.js';
+import { vlog } from './debug.js';
 
 const Recognition = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 export const browserRecognitionAvailable = () => Boolean(Recognition);
@@ -83,12 +84,15 @@ export function createSpeechInput({ config, booking, onLevel, onInterim, onProvi
     get mode() { return mode; },
     async press() {
       pressedAt = performance.now();
+      vlog('press: starting mic', { mode, configStt: config.stt, online: navigator.onLine, secureContext: window.isSecureContext });
       if (mode === 'server') {
         try {
-          await recorder.start();
+          const mic = await recorder.start();
           active = 'server';
+          vlog('press: recording (server mode)', mic);
           return true;
-        } catch {
+        } catch (err) {
+          vlog('press: mic FAILED to start', { name: err?.name, message: err?.message });
           fallBack('माइक नहीं मिला — ब्राउज़र से सुन रहे हैं');
         }
       }
@@ -96,8 +100,10 @@ export function createSpeechInput({ config, booking, onLevel, onInterim, onProvi
         try {
           recognizer.start();
           active = 'browser';
+          vlog('press: listening (browser recognition, hi-IN)');
           return true;
-        } catch {
+        } catch (err) {
+          vlog('press: browser recognition FAILED to start', { name: err?.name, message: err?.message });
           mode = 'none';
           onProvider?.('typed', 'आवाज़ नहीं चल रही — नीचे लिखो');
         }
@@ -109,20 +115,31 @@ export function createSpeechInput({ config, booking, onLevel, onInterim, onProvi
       const held = performance.now() - pressedAt;
       const was = active;
       active = null;
+      vlog('release', { heldMs: Math.round(held), provider: was || 'none (mic was not running)' });
       if (was === 'server') {
         let rec;
         try {
           rec = await recorder.stop();
-        } catch {
-          return { kind: 'noise' };
+        } catch (err) {
+          vlog('recording could NOT be converted to WAV', { error: String(err), ...err?.info });
+          return { kind: 'noise', reason: 'decode' };
         }
         if (held < SHORT_PRESS_MS) return { kind: 'short' };
-        if (!rec.wav || rec.peak < SILENCE_RMS) return { kind: 'noise' };
+        vlog('recording received', {
+          heldMs: Math.round(held), peakLoudness: +rec.peak.toFixed(4), silenceBelow: SILENCE_RMS,
+          verdict: held < SHORT_PRESS_MS ? 'too short (ignored)' : rec.peak < SILENCE_RMS ? 'TOO QUIET - not sent' : 'loud enough - sending',
+          ...rec.info,
+        });
+        if (!rec.wav || rec.peak < SILENCE_RMS) return { kind: 'noise', reason: 'quiet' };
         if (!navigator.onLine) return { kind: 'offline', wav: rec.wav };
+        const sentAt = performance.now();
+        vlog('sending to /api/stt', { bytes: rec.wav.size, provider: config.stt });
         try {
           const text = await transcribe(rec.wav, hints);
-          return text.trim() ? { kind: 'text', text } : { kind: 'noise' };
+          vlog('transcript from server', { text, ms: Math.round(performance.now() - sentAt) });
+          return text.trim() ? { kind: 'text', text } : { kind: 'noise', reason: 'empty' };
         } catch (err) {
+          vlog('server speech-to-text FAILED', { error: err?.message, ms: Math.round(performance.now() - sentAt) });
           // Network dropped mid-call: keep the recording for later.
           if (!navigator.onLine || err instanceof TypeError) return { kind: 'offline', wav: rec.wav };
           fallBack('सर्वर से आवाज़ नहीं पहचानी — अगली बार ब्राउज़र से', { once: true });
@@ -144,7 +161,8 @@ export function createSpeechInput({ config, booking, onLevel, onInterim, onProvi
           if (mode === 'browser') onProvider?.('browser', 'ब्राउज़र की पहचान को नेट चाहिए — नीचे लिख सकते हो');
           return { kind: 'error', message: 'network' };
         }
-        return transcript ? { kind: 'text', text: transcript } : { kind: 'noise' };
+        vlog('transcript from browser recognition', { text: transcript, error: error || null });
+        return transcript ? { kind: 'text', text: transcript } : { kind: 'noise', reason: 'empty' };
       }
       return { kind: 'error', message: 'no mic' };
     },

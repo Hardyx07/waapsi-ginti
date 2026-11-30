@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createSpeechInput } from '../voice/stt.js';
 import { stopSpeaking } from '../voice/tts.js';
+import { vlog } from '../voice/debug.js';
 
 const MicIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -48,6 +49,7 @@ export default function Mic({ config, booking, onTranscript, onNoise, onProvider
 
   async function down(e) {
     e.preventDefault();
+    vlog('BUTTON PRESSED', { event: e.type, pointer: e.pointerType || 'keyboard', phase: phase.current });
     if (phase.current !== 'idle' || !input.current) return;
     holding.current = true;
     stopSpeaking();
@@ -67,16 +69,22 @@ export default function Mic({ config, booking, onTranscript, onNoise, onProvider
   async function finish() {
     go('working');
     const result = await input.current.release();
+    vlog('voice result', result.kind === 'offline' ? { kind: 'offline' } : result);
     go('idle');
     if (result.kind === 'text') onTranscript(result.text, 'voice');
-    else if (result.kind === 'noise') onNoise();
+    else if (result.kind === 'noise') {
+      onNoise();
+      if (result.reason === 'quiet') setHint('आवाज़ बहुत धीमी आई — माइक के पास, ज़ोर से बोलो');
+      else if (result.reason === 'empty') setHint('कोई शब्द पहचान में नहीं आया — दोबारा बोलो');
+    }
     else if (result.kind === 'offline') onOffline?.(result.wav);
     else if (result.kind === 'short') setHint('बटन दबाकर रखो, बोलो, फिर छोड़ो');
     else if (result.kind === 'error') setHint('दोबारा दबाओ, या नीचे लिखो');
   }
 
-  const release = () => {
+  const release = (e) => {
     if (!holding.current) return;
+    vlog('BUTTON RELEASED', { event: e?.type, phase: phase.current });
     holding.current = false;
     if (phase.current === 'listening') finish();
   };

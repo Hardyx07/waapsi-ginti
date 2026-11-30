@@ -30,6 +30,9 @@ app.post('/api/stt', express.raw({ type: ['audio/*', 'application/octet-stream']
   if (!Buffer.isBuffer(req.body) || req.body.length < 100) return res.status(400).json({ error: 'no audio' });
   try {
     const transcript = await transcribe(req.body, itemHints(req.query.items));
+    // Local diagnostics: how much audio arrived and what came back.
+    const seconds = Math.max(0, (req.body.length - 44) / 32000).toFixed(1);
+    console.log(`stt: ${(req.body.length / 1024).toFixed(0)} KB (~${seconds} s) -> ${JSON.stringify(transcript)}`);
     res.json({ transcript });
   } catch (err) {
     if (err.status === 400) return res.status(400).json({ error: err.message });

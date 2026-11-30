@@ -30,11 +30,12 @@ export function encodeWav(samples, rate = TARGET_RATE) {
   return new Blob([buffer], { type: 'audio/wav' });
 }
 
-async function toWav16k(blob) {
+async function toWav16k(blob, info) {
   const AC = window.AudioContext || window.webkitAudioContext;
   const ctx = new AC();
   try {
     const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+    Object.assign(info, { decodedSeconds: +decoded.duration.toFixed(2), sourceSampleRate: decoded.sampleRate, sourceChannels: decoded.numberOfChannels });
     const length = Math.max(1, Math.ceil(decoded.duration * TARGET_RATE));
     const offline = new OfflineAudioContext(1, length, TARGET_RATE);
     const src = offline.createBufferSource();
@@ -100,6 +101,7 @@ export function createRecorder({ onLevel } = {}) {
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       rec.start();
       meter();
+      return { mimeType: rec.mimeType, track: stream.getAudioTracks()[0]?.label || '?', contextRate: ctx.sampleRate, contextState: ctx.state };
     },
     // Resolves { wav, peak, ms } (wav is null when nothing was recorded).
     stop() {
@@ -109,10 +111,13 @@ export function createRecorder({ onLevel } = {}) {
       const ms = performance.now() - startedAt;
       return new Promise((resolve, reject) => {
         rec.onstop = async () => {
+          const blob = new Blob(chunks, { type: rec.mimeType });
+          const info = { mimeType: rec.mimeType, chunks: chunks.length, recordedBytes: blob.size };
           try {
-            const blob = new Blob(chunks, { type: rec.mimeType });
-            resolve({ wav: blob.size ? await toWav16k(blob) : null, peak, ms });
+            const wav = blob.size ? await toWav16k(blob, info) : null;
+            resolve({ wav, peak, ms, info: { ...info, wavBytes: wav?.size ?? 0 } });
           } catch (err) {
+            err.info = info;
             reject(err);
           }
         };

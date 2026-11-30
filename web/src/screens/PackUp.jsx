@@ -5,6 +5,7 @@ import { lastBatch, totals } from '../tally.js';
 import { name, replies } from '../replies.js';
 import { parseWithAi, transcribe } from '../api.js';
 import { speak } from '../voice/tts.js';
+import { vlog } from '../voice/debug.js';
 import { Bilingual, Header, StatusBar } from './common.jsx';
 import Grid from './Grid.jsx';
 import History from './History.jsx';
@@ -117,6 +118,11 @@ export default function PackUp({ id, config, navigate }) {
         booking = { ...booking, status: 'closed' };
       }
       publish({ booking, events, pending: res.pending });
+      vlog('app understood', {
+        said: text, source, intent: res.intent, understood: !res.unclear, viaAi: Boolean(res.viaAi),
+        saved: res.events.map((e) => `${e.type} ${e.itemId ?? ''} ${e.qty ?? ''}${e.damaged ? ` (${e.damaged} broken)` : ''}`.trim()),
+        question: res.pending?.ask ?? null, reply: res.reply,
+      });
 
       const changed = [...new Set(res.events.map((e) => e.itemId ?? lastItemOf(events, e.targetBatch)))].filter(Boolean);
       if (changed.length) setFlash((f) => Object.fromEntries([...Object.entries(f), ...changed.map((c) => [c, (f[c] || 0) + 1])]));
@@ -208,7 +214,7 @@ export default function PackUp({ id, config, navigate }) {
             config={config}
             booking={booking}
             onTranscript={handle}
-            onNoise={() => { const t = replies.noise(); setReply(t); speak(t); }}
+            onNoise={() => { const t = replies.noise(); vlog('reply: noise (nothing saved)', { reply: t }); setReply(t); speak(t); }}
             onProvider={(provider, notice) => { setSttOverride(provider); setSttNotice(notice || ''); }}
             onOffline={onOffline}
           />
