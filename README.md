@@ -121,6 +121,24 @@ a multiplier; otherwise it's the verb ("jod do").
 | `das shamiyana` | "not in this booking", shows one button per item |
 | `kya reh gaya?` | reads out what's missing or broken; missing rows turn red |
 | `booking band karo` | asks to confirm if things are missing, then closes |
+| `dari bhi add karo, 20 gayi thi` | adds an item to this booking (any word works as a custom item), after a हाँ |
+| `kursi 120 gayi thi` | fixes how many went out, after a हाँ |
+| `baaki sab aa gaya` · `baaki sab kursi aa gayi` | everything (or one item) still out came back, after a हाँ |
+| `kursi kitni baaki?` | answers for one item only |
+| `phir se bolo` | repeats the last reply (loud venue) |
+| `booking kholo` | reopens a closed booking |
+| *(home screen)* `Verma ji ki shaadi, sau kursi, das table` | creates a booking by voice: read back, then हाँ |
+
+Every change to the booking is a new entry in the same append-only log, so
+`pichhla hatao` undoes an added item or a fixed count too.
+
+### Day and night
+
+Light (sunlight) and dark (night) themes. **Auto** follows the phone; the
+sun/moon button in every header switches Auto → Light → Dark and is remembered.
+All colours live in `web/src/tokens.css`; `tests/contrast.test.js` fails the
+build if counts or replies drop below 7:1 contrast (other text 4.5:1) in either
+theme. Fonts (Mukta, Noto Sans Devanagari) are bundled, so they work offline.
 
 ## Test page and tests
 

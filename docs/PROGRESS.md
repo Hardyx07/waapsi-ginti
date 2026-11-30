@@ -12,5 +12,6 @@
 - [x] Deck PDF (00:42): deck/out/waapsi-ginti-deck.pdf, 12 slides, source deck/deck.html, re-export with `cd demo && npm run deck`
 - [x] MORNING.md (00:45)
 
-Next: nothing required. Human to-do list is in MORNING.md (push, phone clip, voiceover, deck placeholders, submit).
+- [x] 30 Nov: multi-function voice (plan: grilling Q1–Q17), home voice booking, light/dark UI, video + deck refreshed
+Next: nothing required. Human to-do list is in MORNING.md.
 Hard stop set by the human: everything (incl. MORNING.md) done by 05:50 IST, 30 Nov.

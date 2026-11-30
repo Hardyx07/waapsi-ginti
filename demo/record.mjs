@@ -28,7 +28,8 @@ const VIEW = { width: 390, height: 844 };
 mkdirSync(RAW, { recursive: true });
 
 const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 2, locale: 'hi-IN' });
+// Recorded in the dark (night) theme; light-theme shots come from features-check.mjs --light.
+const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 2, locale: 'hi-IN', colorScheme: 'dark' });
 const page = await context.newPage();
 const now = () => Date.now() / 1000;
 const wait = (s) => page.waitForTimeout(s * 1000);
@@ -155,6 +156,12 @@ await page.waitForSelector('.grid');
 await caption('Booking opened', 'App: "शर्मा जी की शादी की बुकिंग। गिनती शुरू करो।" — start counting', { plain: true });
 await wait(5.5);
 
+mark('additem', "Forgot something on the list? Just say it. Dari bhi add karo — carpets too, twenty went out — and after a haan it's on the list.");
+await say('dari bhi add karo, 20 gayi thi', 'Add carpets too — 20 went out', 2.4);
+await caption('“haan”', 'Yes — add it to the booking');
+await page.locator('.questions .yes').click();
+await wait(3);
+
 mark('add', 'Twenty chairs, one broken. The app logs it and says it back, so he never needs to read the screen.');
 await say('bees kursiyan aur, unmein se ek tooti hai', '20 more chairs — one of them is broken', 6.2);
 
@@ -177,7 +184,7 @@ await wait(1.2);
 await caption('Taps “छोड़ो” (skip)', 'Unknown items are never guessed', { plain: true });
 await page.locator('.questions button', { hasText: 'छोड़ो' }).click();
 await wait(2);
-await say('paanch kursi aur baarah gilaas', '5 chairs and 12 glasses — the last load', 3);
+await say('paanch kursi, baarah gilaas aur bees dari', '5 chairs, 12 glasses and 20 carpets — the last load', 3);
 
 mark('status', "Before the truck leaves, he asks what's left. Two chairs and two mattresses are still at the venue — while there's still time to look.");
 await say('kya reh gaya?', "What's left?", 9);
@@ -229,7 +236,7 @@ await browser.close();
 // Bookings screen screenshot, clean (separate quick context, no video).
 {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: VIEW, deviceScaleFactor: 2 });
+  const p = await b.newPage({ viewport: VIEW, deviceScaleFactor: 2, colorScheme: 'dark' });
   await p.goto(APP);
   await p.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase('waapsi-ginti'); q.onsuccess = q.onerror = q.onblocked = r; }));
   await p.goto(APP);

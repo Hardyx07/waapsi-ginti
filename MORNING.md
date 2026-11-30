@@ -14,6 +14,11 @@ that I know of. **Not pushed to GitHub**: the repo has no remote (see step 1 bel
 - Voice checked for real with your keys (a fake mic in Chrome playing a TTS WAV):
   **Deepgram works**, and **Gemini works** as the fallback for odd sentences.
 - /test page: 29 test cases, all green. `npm test`: web 29/29, server 4/4.
+- **Added on 30 Nov (after your review):** voice changes to the booking (add an item,
+  fix what went out, "baaki sab aa gaya", one-item status, "phir se bolo", reopen),
+  voice booking on the home screen, and a polished UI with **light (daylight) and dark
+  (night) themes** — toggle in every header, contrast checked by a test.
+  Video re-recorded (2:07, with a "dari bhi add karo" scene), deck re-exported.
 - Extras I had time for: offline queue (recordings wait for internet), PWA install
   manifest, "7 or 60?" buttons for *sat/sath*.
 
@@ -37,9 +42,9 @@ cd ../demo && node smoke.mjs     # clicks through the whole demo on a phone-size
 ## Files you need
 | What | Where |
 |---|---|
-| Video draft (1:57, 720x1280, silent, captions burned in) | `demo/out/waapsi-ginti-draft.mp4` (not in git, too big) |
+| Video draft (2:07, 720x1280, silent, captions burned in) | `demo/out/waapsi-ginti-draft.mp4` (not in git, too big) |
 | Voiceover script with timestamps matching the draft | `demo/out/narration.md` |
-| Screenshots of every screen | `demo/out/shots/01–07*.png` |
+| Screenshots of every screen (08–09 are light theme) | `demo/out/shots/01–09*.png` |
 | Pitch deck PDF (12 slides) | `deck/out/waapsi-ginti-deck.pdf` (source: `deck/deck.html`) |
 | Every decision I made alone | `docs/DECISIONS.md` |
 
@@ -53,10 +58,10 @@ Re-export the deck after editing `deck/deck.html`: `cd demo && npm run deck`.
 2. **Real-phone clip (20–40 s).** The mic needs HTTPS or localhost on the phone. The easiest
    option is USB + `adb reverse tcp:3000 tcp:3000`, then open http://localhost:3000 in
    Chrome on the phone. Or deploy (step 6). Say 2–3 lines with background noise; it replaces
-   0:32–0:46 of the draft.
+   0:40–0:54 of the draft.
 3. **Wispr Flow clip (5–10 s)** of you dictating into Claude Code; it goes near 1:41–1:49.
 4. **Voiceover:** read `demo/out/narration.md` on your phone and lay it over the draft.
-   Keep it under 3:00 (the draft is 1:57, so you have room). Upload to YouTube as Unlisted.
+   Keep it under 3:00 (the draft is 2:07, so you have room). Upload to YouTube as Unlisted.
 5. **Deck:** fill in [TEAM NAME], [GITHUB URL], [YOUTUBE URL], [LIVE URL] in `deck/deck.html`
    and check the red "(verify)" items: 26,000 suppliers, 52 lakh weddings, Deepgram
    $0.0077/min, pricing plan. Then `cd demo && npm run deck`.
