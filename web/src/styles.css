@@ -375,6 +375,45 @@ h1, h2, .card-head, .ov-pct, .grid tbody td, .totals b { letter-spacing: -0.02em
   .totals > div, .invoice-head, .grid tbody tr > * { break-inside: avoid; }
 }
 
+/* =====================================================================
+   Composer bar (replaces the big mic dock): one row, thumb-reach,
+   ~120 px total so the grid and conversation stay visible.
+   ===================================================================== */
+.dock { gap: 8px; padding: 8px var(--s3) calc(10px + env(safe-area-inset-bottom)); justify-items: stretch; }
+.dock .reply {
+  font-size: 0.98rem; font-weight: 600; line-height: 1.35; padding: 8px 12px; border-width: 0 0 0 3px; border-radius: 10px;
+  background: var(--surface); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.dock .questions.yesno button { min-height: 52px; }
+.dock .draft { font-size: 0.88rem; }
+.composer-wrap { display: grid; gap: 6px; width: 100%; }
+.hint { margin: 0; font-size: 0.8rem; font-weight: 600; color: var(--accent-text); text-align: center; }
+.composer { display: flex; align-items: center; gap: 8px; width: 100%; }
+.composer input, .composer .rec {
+  flex: 1; min-width: 0; height: 52px; padding: 0 18px; border-radius: 99px;
+  border: 1px solid var(--border); background: var(--surface); font-size: 1rem;
+}
+.composer input:focus-visible { outline-offset: 0; border-radius: 99px; }
+.typed.composer .round {
+  flex: none; width: 52px; height: 52px; border-radius: 50%; border: 0; display: grid; place-items: center;
+  background: var(--accent); color: var(--on-accent); padding: 0;
+  transition: transform 150ms var(--ease), background-color 150ms var(--ease);
+}
+.typed.composer .round:disabled { opacity: 0.45; }
+.typed.composer .mic { width: 52px; height: 52px; box-shadow: none; }
+.composer .mic svg { width: 24px; height: 24px; }
+.typed.composer .mic.on { transform: scale(1.3); background: var(--danger); color: #fff; box-shadow: 0 0 0 calc(var(--level) * 14px) var(--danger-bg); }
+.composer .mic.on::after { inset: -4px; border-width: 2px; }
+.composer .rec { display: flex; align-items: center; gap: 10px; border-color: var(--danger); background: var(--danger-bg); color: var(--text); font-weight: 600; overflow: hidden; }
+.rec-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); animation: blink 1s steps(2) infinite; }
+.composer.working .rec { border-color: var(--border); background: var(--surface); color: var(--text-muted); }
+.composer.working .rec-dot { background: var(--accent); }
+.rec-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.95rem; }
+.rec-level { flex: none; width: 44px; height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.rec-level i { display: block; height: 100%; width: calc(10% + var(--level, 0) * 90%); background: var(--danger); border-radius: 99px; }
+@keyframes blink { 50% { opacity: 0.25; } }
+.closed-actions .wide { min-height: 50px; }
+
 /* Respect "reduce motion": no pops, rings, flashes or slides. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

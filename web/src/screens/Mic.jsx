@@ -1,11 +1,12 @@
-// Input dock: the big hold-to-talk button and, under it, the typed input.
+// Composer bar (WhatsApp-style): text field + one round button. Empty field
+// -> hold the button to talk; typing -> the button becomes Send.
 import { useEffect, useRef, useState } from 'react';
 import { createSpeechInput } from '../voice/stt.js';
 import { stopSpeaking } from '../voice/tts.js';
 import { vlog } from '../voice/debug.js';
 import Icon from './icons.jsx';
 
-const MicIcon = () => <Icon name="mic" size={44} />;
+
 
 // hints: words the speech engine should expect (item names). hintsKey: when to rebuild.
 export default function Mic({ config, hints = [], hintsKey = '', onTranscript, onNoise, onProvider, onOffline, placeholder }) {
@@ -22,7 +23,7 @@ export default function Mic({ config, hints = [], hintsKey = '', onTranscript, o
     const speech = createSpeechInput({
       config,
       hints,
-      onLevel: (level) => button.current?.style.setProperty('--level', level.toFixed(2)),
+      onLevel: (level) => (button.current?.closest('form') || button.current)?.style.setProperty('--level', level.toFixed(2)),
       onInterim: setInterim,
       onProvider: (provider, notice) => {
         if (provider === 'typed') setNoVoice(true);
@@ -95,35 +96,53 @@ export default function Mic({ config, hints = [], hintsKey = '', onTranscript, o
   };
 
   const label = {
-    idle: noVoice ? 'आवाज़ बंद · type below' : 'दबाकर बोलो · Hold to talk',
     listening: 'बोलो… छोड़ो तो भेजूँ',
     working: 'सुन रहा हूँ…',
   }[state];
+  const typing = text.trim().length > 0;
 
   return (
-    <>
-      {interim && <p className="interim">“{interim}”</p>}
-      <button
-        ref={button}
-        type="button"
-        className={`mic${state === 'listening' ? ' on' : ''}`}
-        aria-label="Hold to talk"
-        disabled={noVoice || state === 'working'}
-        onPointerDown={down}
-        onPointerUp={release}
-        onPointerLeave={release}
-        onPointerCancel={release}
-        onContextMenu={(e) => e.preventDefault()}
-        onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) down(e); }}
-        onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') release(); }}
-      >
-        <MicIcon />
-      </button>
-      <span className="mic-label">{hint || label}</span>
-      <form className="typed" onSubmit={submit}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder || 'या लिखो · or type: 20 kursi'} aria-label="Type an entry" autoComplete="off" />
-        <button type="submit" aria-label="भेजो / Send"><Icon name="send" size={20} /></button>
+    <div className="composer-wrap">
+      {hint && <p className="hint" role="status">{hint}</p>}
+      <form className={`typed composer ${state}`} onSubmit={submit}>
+        {state === 'idle' ? (
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={placeholder || (noVoice ? 'लिखो · type: 20 kursi' : 'बोलो या लिखो · hold mic or type')}
+            aria-label="Type an entry"
+            autoComplete="off"
+            enterKeyHint="send"
+          />
+        ) : (
+          <div className="rec" aria-live="polite">
+            <span className="rec-dot" aria-hidden="true" />
+            <span className="rec-text">{interim ? `“${interim}”` : label}</span>
+            <span className="rec-level" aria-hidden="true"><i /></span>
+          </div>
+        )}
+        {typing && state === 'idle' ? (
+          <button type="submit" className="round send" aria-label="भेजो / Send"><Icon name="send" size={22} /></button>
+        ) : (
+          <button
+            ref={button}
+            type="button"
+            className={`round mic${state === 'listening' ? ' on' : ''}`}
+            aria-label="Hold to talk · दबाकर बोलो"
+            title="दबाकर बोलो · Hold to talk"
+            disabled={noVoice || state === 'working'}
+            onPointerDown={down}
+            onPointerUp={release}
+            onPointerLeave={release}
+            onPointerCancel={release}
+            onContextMenu={(e) => e.preventDefault()}
+            onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) down(e); }}
+            onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') release(); }}
+          >
+            <Icon name="mic" size={24} />
+          </button>
+        )}
       </form>
-    </>
+    </div>
   );
 }
