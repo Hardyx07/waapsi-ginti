@@ -38,6 +38,32 @@ function BookingCard({ row, navigate }) {
   );
 }
 
+// Across every open booking: how much is still out there.
+function Today({ rows }) {
+  const open = rows.filter((r) => r.booking.status === 'open');
+  const out = open.reduce((n, r) => n + r.out, 0);
+  const back = open.reduce((n, r) => n + Math.min(r.back, r.out), 0);
+  const pending = open.reduce((n, r) => n + r.missing, 0);
+  const pct = out ? Math.round((back / out) * 100) : 0;
+  return (
+    <section className="overview" aria-label="Today">
+      <div className="ov-top">
+        <div className="ov-pct">{open.length}</div>
+        <div className="ov-label">
+          <b>चालू बुकिंग</b>
+          <small>Active bookings · {pct}% सामान वापस</small>
+        </div>
+      </div>
+      <div className="bar"><span style={{ width: `${pct}%` }} /></div>
+      <dl className="ov-stats">
+        <div><dt>बाहर · Out</dt><dd>{out}</dd></div>
+        <div><dt>आया · Back</dt><dd>{back}</dd></div>
+        <div><dt>बाकी · Left</dt><dd className={pending ? 'red' : 'green'}>{pending}</dd></div>
+      </dl>
+    </section>
+  );
+}
+
 export default function Bookings({ navigate, config }) {
   const [rows, setRows] = useState(null);
   const [reply, setReply] = useState(HELLO);
@@ -105,10 +131,27 @@ export default function Bookings({ navigate, config }) {
       <StatusBar config={config} />
       <main className="content">
         {rows === null && <p className="muted">…</p>}
-        {rows?.length === 0 && <p className="muted">कोई बुकिंग नहीं। No bookings yet.</p>}
-        <ul className="cards">
-          {rows?.map((row) => <BookingCard key={row.booking.id} row={row} navigate={navigate} />)}
-        </ul>
+        {rows?.length > 0 && <Today rows={rows} />}
+        {rows?.length === 0 && (
+          <div className="convo empty">
+            <p>अभी कोई बुकिंग नहीं। नीचे माइक दबाकर बोलो: <b>“वर्मा जी की शादी, सौ कुर्सी, दस टेबल”</b>।</p>
+            <small>No bookings yet. Create one by voice below, or with the form.</small>
+          </div>
+        )}
+        {['open', 'closed'].map((status) => {
+          const list = rows?.filter((r) => r.booking.status === status) || [];
+          if (!list.length) return null;
+          return (
+            <section key={status}>
+              <h2 className="section-h">
+                <span>{status === 'open' ? 'चालू' : 'बंद'}</span><small>{status === 'open' ? 'Active' : 'Closed'}</small><em>{list.length}</em>
+              </h2>
+              <ul className="cards">
+                {list.map((row) => <BookingCard key={row.booking.id} row={row} navigate={navigate} />)}
+              </ul>
+            </section>
+          );
+        })}
         <button type="button" className="secondary wide" onClick={() => navigate('/new')}>
           <Bilingual hi="+ फ़ॉर्म से नई बुकिंग" en="New booking (form)" />
         </button>

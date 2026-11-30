@@ -8,6 +8,8 @@
   --bg: #0b0b0d;
   --surface: #18181c;
   --surface-2: #232329;
+  --line: #2c2c33;
+  --hero: #141417;
   --border: #6b6a75;
   --text: #f6f3ea;
   --text-muted: #b9b4a8;
@@ -29,6 +31,8 @@
   --bg: #fbf7ef;
   --surface: #ffffff;
   --surface-2: #f1eadc;
+  --line: #e7ddca;
+  --hero: #fffdf8;
   --border: #857760;
   --text: #15120d;
   --text-muted: #4d4536;

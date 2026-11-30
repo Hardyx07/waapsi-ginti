@@ -72,7 +72,7 @@ export default function PackUp({ id, config, navigate }) {
   const [view, setView] = useState({ booking: null, events: [], pending: null });
   const [missingBooking, setMissingBooking] = useState(false);
   const [reply, setReply] = useState('');
-  const [last, setLast] = useState(null);
+  const [convo, setConvo] = useState([]);
   const [flash, setFlash] = useState({});
   const [showMissing, setShowMissing] = useState(false);
   const [thinking, setThinking] = useState(false);
@@ -162,7 +162,7 @@ export default function PackUp({ id, config, navigate }) {
       lastReply.current = res.reply;
       history.current = [...history.current, { said: text, reply: res.reply }].slice(-4);
       setReply(res.reply);
-      setLast({ text, source, res });
+      setConvo((c) => [...c, { id: Date.now(), text, source, res }].slice(-12));
       speak(res.reply);
     } finally {
       busy.current = false;
@@ -235,9 +235,15 @@ export default function PackUp({ id, config, navigate }) {
       </Header>
       <StatusBar config={config} sttOverride={sttOverride} notice={sttNotice} queued={queued} />
       <main className="content">
+        <Overview booking={booking} sums={sums} closed={closed} />
+        <SectionHead hi="सामान" en="Items" count={booking.items.length} />
         <Grid booking={booking} sums={sums} flash={flash} showMissing={showMissing} />
-        {last && <LastEntry last={last} />}
-        <History events={events} />
+        <SectionHead hi="बातचीत" en="Conversation" />
+        <Conversation convo={convo} />
+        <details className="log">
+          <summary><Icon name="clock" size={16} /> पूरा रिकॉर्ड · Full log <span className="muted">({events.length})</span></summary>
+          <History events={events} />
+        </details>
       </main>
       <footer className="dock">
         <p className={`reply${thinking ? ' thinking' : ''}`} aria-live="polite">{thinking ? 'समझ रहा हूँ…' : reply}</p>
@@ -271,25 +277,88 @@ function lastItemOf(events, batch) {
   return events.find((e) => e.batch === batch && e.type === 'add')?.itemId;
 }
 
-function LastEntry({ last }) {
-  const { text, source, res } = last;
-  let parsed;
-  if (res.unclear) parsed = 'समझ नहीं आया';
-  else if (res.pending) parsed = `सवाल: ${res.reply}`;
-  else if (res.events.length) {
-    parsed = res.events.map((e) => {
+function SectionHead({ hi, en, count }) {
+  return (
+    <h2 className="section-h">
+      <span>{hi}</span><small>{en}</small>
+      {count != null && <em>{count}</em>}
+    </h2>
+  );
+}
+
+// The whole booking at a glance: how much is back, what's left, what broke.
+function Overview({ booking, sums, closed }) {
+  const all = booking.items.map((i) => sums[i.id]);
+  const out = all.reduce((n, t) => n + t.gaya, 0);
+  const back = all.reduce((n, t) => n + Math.min(t.aaya, t.gaya), 0);
+  const left = all.reduce((n, t) => n + Math.max(0, t.baaki), 0);
+  const broken = all.reduce((n, t) => n + t.toota, 0);
+  const done = all.filter((t) => t.baaki <= 0).length;
+  const pct = out ? Math.round((back / out) * 100) : 0;
+  return (
+    <section className="overview" aria-label="Overview">
+      <div className="ov-top">
+        <div className="ov-pct">{pct}<small>%</small></div>
+        <div className="ov-label">
+          <b>{back} <span>/ {out}</span></b>
+          <small>{closed ? 'बुकिंग बंद · Closed' : 'वापस आया · Back on the truck'}</small>
+        </div>
+      </div>
+      <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={out} aria-valuenow={back}><span style={{ width: `${pct}%` }} /></div>
+      <dl className="ov-stats">
+        <div><dt>बाकी · Left</dt><dd className={left ? 'red' : 'green'}>{left}</dd></div>
+        <div><dt>टूटा · Broken</dt><dd className={broken ? 'warn' : ''}>{broken}</dd></div>
+        <div><dt>पूरे · Done</dt><dd>{done}<span>/{all.length}</span></dd></div>
+      </dl>
+    </section>
+  );
+}
+
+function understood(res) {
+  if (res.unclear) return 'समझ नहीं आया · nothing saved';
+  if (res.pending) return 'सवाल पूछा · asked to confirm';
+  if (res.events.length) {
+    return res.events.map((e) => {
       if (e.type === 'undo') return 'हटाया (undo)';
       if (e.type === 'item') return `+ ${e.hi} बुकिंग में (${e.qty} गई)`;
       if (e.type === 'out') return `गया → ${e.qty} ${name(e.itemId)}`;
       if (e.type === 'correct') return `बदला → ${e.qty ?? ''} ${name(e.itemId)}${e.damaged != null ? `, ${e.damaged} टूटी` : ''}`;
       return `+${e.qty} ${name(e.itemId)}${e.damaged ? `, ${e.damaged} टूटी` : ''}`;
     }).join(' · ');
-  } else parsed = res.intent === 'status' ? 'हिसाब (status)' : '—';
+  }
+  return res.intent === 'status' ? 'हिसाब (status)' : '—';
+}
+
+const SOURCE = { voice: ['mic', 'आवाज़ · Voice'], typed: ['keyboard', 'लिखा · Typed'], button: ['check', 'बटन · Tap'] };
+
+// Transcript: what was heard, what the app understood, what it said back.
+function Conversation({ convo }) {
+  // Keep the newest turn in view by scrolling the box itself, never the page.
+  const box = useRef(null);
+  useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight; }, [convo.length]);
+  if (!convo.length) {
+    return (
+      <div className="convo empty">
+        <p>माइक दबाकर बोलो, जैसे <b>“बीस कुर्सी आ गई, एक टूटी”</b>।</p>
+        <small>Hold the mic and speak. What you said, what the app understood and its reply show up here.</small>
+      </div>
+    );
+  }
   return (
-    <div className="last">
-      <small><Icon name={source === 'voice' ? 'mic' : 'keyboard'} size={14} /> आखिरी बात · Last entry{res.viaAi ? ' · AI' : ''}</small>
-      <p className="said">“{text}”</p>
-      <p className="parsed">{parsed}</p>
-    </div>
+    <ol ref={box} className="convo last" aria-label="Conversation">
+      {convo.map(({ id, text, source, res }) => {
+        const [icon, label] = SOURCE[source] || SOURCE.typed;
+        return (
+          <li key={id} className="turn">
+            <div className="bubble you">
+              <small><Icon name={icon} size={13} /> {label}{res.viaAi && <span className="ai">AI</span>}</small>
+              <p className="said">“{text}”</p>
+            </div>
+            <p className={`mean${res.unclear ? ' bad' : res.events.length ? ' ok' : ''}`}>{understood(res)}</p>
+            <div className="bubble app"><p>{res.reply}</p></div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

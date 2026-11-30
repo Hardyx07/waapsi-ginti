@@ -9,6 +9,7 @@ const Num = ({ value }) => <span key={value} className="num">{value}</span>;
 
 export default function Grid({ booking, sums, flash, showMissing }) {
   return (
+    <div className="grid-wrap">
     <table className="grid">
       <thead>
         <tr>
@@ -30,6 +31,7 @@ export default function Grid({ booking, sums, flash, showMissing }) {
             <tr key={item.id} className={cls} data-item={item.id}>
               <th scope="row">
                 <Bilingual hi={item.hi} en={item.custom ? 'नया सामान' : item.en} />
+                <span className="rowbar" aria-hidden="true"><i style={{ width: `${t.gaya ? Math.min(100, Math.round((t.aaya / t.gaya) * 100)) : 0}%` }} /></span>
               </th>
               <td><Num value={t.gaya} /></td>
               <td className="aaya"><Num value={t.aaya} /></td>
@@ -44,5 +46,6 @@ export default function Grid({ booking, sums, flash, showMissing }) {
         })}
       </tbody>
     </table>
+    </div>
   );
 }

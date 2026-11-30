@@ -1,14 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
-import '@fontsource/mukta/latin-600.css';
-import '@fontsource/mukta/latin-800.css';
-import '@fontsource/mukta/devanagari-600.css';
-import '@fontsource/mukta/devanagari-800.css';
 import '@fontsource/noto-sans-devanagari/latin-400.css';
 import '@fontsource/noto-sans-devanagari/latin-600.css';
+import '@fontsource/noto-sans-devanagari/latin-700.css';
 import '@fontsource/noto-sans-devanagari/devanagari-400.css';
 import '@fontsource/noto-sans-devanagari/devanagari-600.css';
+import '@fontsource/noto-sans-devanagari/devanagari-700.css';
+import '@fontsource-variable/inter';
 import './tokens.css';
 import './styles.css';
 import { applyTheme } from './theme.js';
