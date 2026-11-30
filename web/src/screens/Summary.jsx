@@ -3,6 +3,7 @@ import { getBooking, getEvents, reopenBooking } from '../db.js';
 import { effectiveBooking, summaryCounts, totals } from '../tally.js';
 import { formatDate, summaryText, whatsappUrl } from '../summary.js';
 import { Bilingual, Header } from './common.jsx';
+import Icon from './icons.jsx';
 
 export default function Summary({ id, navigate }) {
   const [data, setData] = useState(null);
@@ -26,10 +27,21 @@ export default function Summary({ id, navigate }) {
 
   return (
     <div className="screen summary">
-      <Header title="समरी" sub={`${booking.name} · ${formatDate(booking.createdAt)}`} back={`/b/${booking.id}`} navigate={navigate}>
+      <Header title="बिल · Invoice" sub={`${booking.name} · ${formatDate(booking.createdAt)}`} back={`/b/${booking.id}`} navigate={navigate}>
         <span className={`badge ${booking.status}`}>{booking.status === 'open' ? 'चालू' : 'बंद'}</span>
       </Header>
       <main className="content">
+        <div className="invoice-head">
+          <div>
+            <b>वापसी गिनती</b>
+            <small>Return invoice · वापसी का बिल</small>
+          </div>
+          <div className="inv-meta">
+            <span>No. WG-{String(booking.createdAt || 0).slice(-6)}</span>
+            <span>{formatDate(booking.createdAt)}</span>
+          </div>
+          <h2>{booking.name}</h2>
+        </div>
         <div className="totals">
           <div className={missing ? 'red' : 'green'}><b>{missing}</b><Bilingual hi="बाकी" en="Missing" /></div>
           <div><b>{damaged}</b><Bilingual hi="टूटा" en="Damaged" /></div>
@@ -54,8 +66,11 @@ export default function Summary({ id, navigate }) {
         <pre className="preview" aria-label="WhatsApp message">{text}</pre>
       </main>
       <footer className="dock">
-        <a className="primary wide whatsapp" href={whatsappUrl(text)} target="_blank" rel="noreferrer">
-          <Bilingual hi="WhatsApp पर भेजो" en="Send on WhatsApp" />
+        <button type="button" className="primary wide" onClick={() => window.print()}>
+          <Icon name="download" size={20} /><Bilingual hi="बिल डाउनलोड करो (PDF)" en="Download invoice" />
+        </button>
+        <a className="secondary wide wa" href={whatsappUrl(text)} target="_blank" rel="noreferrer">
+          <Icon name="whatsapp" size={20} /><Bilingual hi="WhatsApp पर भेजो" en="Send on WhatsApp" />
         </a>
         {booking.status === 'closed' && (
           <button type="button" className="secondary wide" onClick={reopen}>

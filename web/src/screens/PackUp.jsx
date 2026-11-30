@@ -231,7 +231,9 @@ export default function PackUp({ id, config, navigate }) {
   return (
     <div className="screen packup">
       <Header title={booking.name} sub={booking.nameEn || 'गिनती · Pack-up count'} back="/" navigate={navigate}>
-        <button type="button" className="icon-btn" aria-label="समरी / Summary" title="समरी / Summary" onClick={() => navigate(`/b/${booking.id}/summary`)}><Icon name="list" size={22} /></button>
+        <button type="button" className="pill-btn" onClick={() => navigate(`/b/${booking.id}/summary`)}>
+          <Icon name="receipt" size={16} /> बिल <span>Invoice</span>
+        </button>
       </Header>
       <StatusBar config={config} sttOverride={sttOverride} notice={sttNotice} queued={queued} />
       <main className="content">
@@ -251,7 +253,7 @@ export default function PackUp({ id, config, navigate }) {
         {closed && !pending ? (
           <div className="closed-actions">
             <button type="button" className="primary wide" onClick={() => navigate(`/b/${booking.id}/summary`)}>
-              <Bilingual hi="समरी देखो" en="See summary" />
+              <Bilingual hi="बिल देखो" en="See invoice" />
             </button>
             <button type="button" className="secondary wide" onClick={() => handle('booking kholo', 'button')}>
               <Bilingual hi="फिर से खोलो" en="Reopen booking" />

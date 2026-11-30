@@ -57,11 +57,12 @@ export function StatusBar({ config, sttOverride, notice, queued = 0 }) {
   const [voice, setVoice] = useState(hasHindiVoice());
   useEffect(() => onVoiceChange(setVoice), []);
   const stt = sttOverride || config.stt;
+  // Engine names are kept for the console/debug, not shown: the strip only
+  // appears when something needs the user's attention.
+  void stt; void voice; void STT_NAMES;
+  if (!queued && !notice) return null;
   return (
     <div className="statusbar" role="status">
-      <span className="chip"><Icon name="mic" size={14} />सुनना: <b>{STT_NAMES[stt] || stt}</b></span>
-      <span className="chip"><Icon name="sparkle" size={14} />AI: <b className={config.llm ? '' : 'off'}>{config.llm ? 'Gemini' : 'key not set'}</b></span>
-      <span className="chip">आवाज़: <b className={voice ? '' : 'off'}>{voice ? 'हिंदी' : 'बीप'}</b></span>
       {queued > 0 && <span className="chip queued"><Icon name="wifiOff" size={14} />{queued} एंट्री नेट का इंतज़ार कर रही हैं</span>}
       {notice && <span className="notice"><Icon name="alert" size={14} />{notice}</span>}
     </div>

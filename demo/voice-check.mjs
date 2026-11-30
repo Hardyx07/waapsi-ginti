@@ -17,7 +17,7 @@ await page.goto(base);
 await page.evaluate(() => new Promise((r) => { const q = indexedDB.deleteDatabase('waapsi-ginti'); q.onsuccess = q.onerror = q.onblocked = r; }));
 await page.goto(`${base}/b/sharma-ji`);
 await page.waitForSelector('.mic');
-console.log('status bar:', (await page.locator('.statusbar').innerText()).replace(/\s+/g, ' '));
+console.log('config:', await page.evaluate(() => fetch('/api/config').then((r) => r.text())));
 
 const box = await page.locator('.mic').boundingBox();
 await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
