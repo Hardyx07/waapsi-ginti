@@ -1,0 +1,18 @@
+# Netlify: static app from web/ + one function for the API (keys stay server-side).
+# Set GEMINI_API_KEY / DEEPGRAM_API_KEY (optional) in Site configuration -> Environment variables.
+[build]
+  command = "cd web && npm ci && npm run build"
+  publish = "web/dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Deep links like /b/123 load the app. /api/* is handled by the function first.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

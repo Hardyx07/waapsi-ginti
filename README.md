@@ -40,6 +40,16 @@ For development, run `npm start` in `server/` and `npm run dev` in `web/`
 > origins. `http://localhost:3000` works; to try it on a phone, use an HTTPS
 > tunnel or deploy (e.g. Render). Typing always works.
 
+## Hosted versions
+
+- **Netlify (full version, with keys):** connect this repo on Netlify; `netlify.toml`
+  builds `web/` and serves the API from `netlify/functions/api.mjs` (same code as the
+  Docker server, `server/api.js`). Add `GEMINI_API_KEY`, `GEMINI_MODEL`,
+  `DEEPGRAM_API_KEY` under *Site configuration → Environment variables*; they are
+  only read by the function, never sent to the browser.
+- **GitHub Pages (no-key version):** https://hardyx07.github.io/waapsi-ginti/ —
+  static only, so it runs on browser speech recognition + rules + typing.
+
 ## API keys are optional
 
 Copy `.env.example` to `.env` and fill in what you have. Each key unlocks one layer;
