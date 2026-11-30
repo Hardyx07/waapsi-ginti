@@ -13,8 +13,8 @@ async function deepgram(audio, items, env) {
     language: env.DEEPGRAM_LANGUAGE || 'hi',
     smart_format: 'false',
     numerals: 'false',
-    // Top guesses + per-word confidence, so Gemini can pick what fits the booking.
-    alternatives: '3',
+    // (nova-3 rejects `alternatives`; per-word confidence still tells Gemini
+    // which words were shaky.)
   });
   const send = (withTerms) => {
     const q = new URLSearchParams(params);

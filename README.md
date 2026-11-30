@@ -92,7 +92,7 @@ no Hindi voice, the reply stays on screen in big text and a short beep plays.
 ## How a sentence becomes a number
 
 ```
-speech (Deepgram: best guess + 2 alternatives + unsure words)
+speech (Deepgram: transcript + the words it was unsure of)
    │
    ├─ online + Gemini key ──► /api/parse (kind: agent)
    │     Gemini sees: the sentence, the alternatives, every item's
