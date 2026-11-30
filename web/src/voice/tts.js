@@ -2,6 +2,7 @@
 // stays on screen in big text and a short beep says "look at the screen".
 
 let voice = null;
+let audio;
 const listeners = new Set();
 const supported = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
 
@@ -15,7 +16,24 @@ function pickVoice() {
 if (supported()) {
   pickVoice();
   window.speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
+  // iPhone Safari only allows speech/audio that starts inside a tap. Replies are
+  // spoken after a network call, so unlock both on every touch.
+  const unlock = () => {
+    try {
+      if (!voice) pickVoice();
+      if (!unlocked) {
+        const u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        window.speechSynthesis.speak(u);
+        unlocked = true;
+      }
+      audio ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+    } catch { /* ignore */ }
+  };
+  ['pointerdown', 'touchend', 'keydown'].forEach((e) => window.addEventListener(e, unlock, { capture: true }));
 }
+let unlocked = false;
 
 export const hasHindiVoice = () => Boolean(voice);
 export function onVoiceChange(fn) {
@@ -23,7 +41,6 @@ export function onVoiceChange(fn) {
   return () => listeners.delete(fn);
 }
 
-let audio;
 export function beep(freq = 880, ms = 140) {
   try {
     audio ||= new (window.AudioContext || window.webkitAudioContext)();
@@ -46,13 +63,16 @@ export function stopSpeaking() {
 
 // Returns true if the reply was spoken.
 export function speak(text) {
-  if (!supported() || !voice) {
+  if (!voice) pickVoice();
+  // iOS often returns an empty voice list; lang alone still picks its Hindi voice.
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent);
+  if (!supported() || (!voice && !ios)) {
     beep();
     return false;
   }
   const u = new SpeechSynthesisUtterance(text);
-  u.voice = voice;
-  u.lang = voice.lang;
+  if (voice) u.voice = voice;
+  u.lang = voice?.lang || 'hi-IN';
   u.rate = 0.95;
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(u);
