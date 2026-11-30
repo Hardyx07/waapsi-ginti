@@ -59,3 +59,4 @@
 - The skill's palette/font suggestions were generic (developer/SaaS, no Devanagari), so only its rules were used; fonts are Mukta (numbers, headings) + Noto Sans Devanagari (body), bundled via @fontsource so they work offline.
 - Emoji icons replaced by inline SVG (screens/icons.jsx); pressed states, visible focus rings, a pulsing listening ring, number "pop" on change — all off under prefers-reduced-motion. Missing rows: red + thick left edge + "बाकी" label (not colour alone).
 - Pack-up header: समरी became an icon button so long booking names don't get cut.
+- GitHub Pages (30 Nov): .github/workflows/pages.yml builds web/ with BASE=/waapsi-ginti/ and publishes it; Pages has no server, so it runs in no-key mode (browser speech + rules + typing). Router/links/service worker/manifest made base-aware (src/base.js); Docker build still serves at /.

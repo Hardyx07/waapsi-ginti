@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchConfig, OFFLINE_CONFIG } from './api.js';
+import { stripBase, withBase } from './base.js';
 import Bookings from './screens/Bookings.jsx';
 import NewBooking from './screens/NewBooking.jsx';
 import PackUp from './screens/PackUp.jsx';
@@ -16,19 +17,19 @@ function route(path) {
 }
 
 export default function App() {
-  const [path, setPath] = useState(window.location.pathname);
+  const [path, setPath] = useState(stripBase(window.location.pathname));
   const [config, setConfig] = useState(OFFLINE_CONFIG);
 
   useEffect(() => {
     fetchConfig().then(setConfig);
-    const onPop = () => setPath(window.location.pathname);
+    const onPop = () => setPath(stripBase(window.location.pathname));
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
   const navigate = useCallback((to, { replace = false } = {}) => {
-    if (replace) window.history.replaceState(null, '', to);
-    else window.history.pushState(null, '', to);
+    if (replace) window.history.replaceState(null, '', withBase(to));
+    else window.history.pushState(null, '', withBase(to));
     setPath(to);
     window.scrollTo(0, 0);
   }, []);

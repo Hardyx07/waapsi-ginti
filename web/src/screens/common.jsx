@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { hasHindiVoice, onVoiceChange } from '../voice/tts.js';
 import { getPreference, nextPreference, onThemeChange, setPreference } from '../theme.js';
 import Icon from './icons.jsx';
+import { withBase } from '../base.js';
 
 const STT_NAMES = { wispr: 'Wispr', deepgram: 'Deepgram', browser: 'ब्राउज़र' };
 const THEME = {
@@ -17,7 +18,7 @@ export function Link({ to, navigate, className, children }) {
     e.preventDefault();
     navigate(to);
   };
-  return <a href={to} className={className} onClick={onClick}>{children}</a>;
+  return <a href={withBase(to)} className={className} onClick={onClick}>{children}</a>;
 }
 
 // Auto -> Light -> Dark, remembered on this phone.
